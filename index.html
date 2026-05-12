@@ -545,12 +545,11 @@
     const item = ALL_SECTIONS.find(x => x.id === id);
     if (!item) return;
 
-    // iframe 로드 → 로드되면 완료 마킹 + 다음절 버튼 자동 연결
+    // iframe 로드 → 다음절 버튼 자동 연결 (단순 클릭만으로는 완료 처리 X)
     const main = document.getElementById('mainContent');
     main.innerHTML = `<iframe src="${item.file}" title="${item.name}"></iframe>`;
     const iframe = main.querySelector('iframe');
     iframe.addEventListener('load', () => {
-      markComplete(id);
       // iframe 내부의 "다음 절 시작 →" 버튼을 통합 페이지의 다음 절 이동에 연결
       try {
         const doc = iframe.contentDocument || iframe.contentWindow.document;
@@ -627,6 +626,8 @@
       loadSection(ALL_SECTIONS[0].id);
       return;
     }
+    // "다음 →" 버튼을 누른다 = 현재 절 학습 완료 의도 → 완료 처리
+    markComplete(currentId);
     const idx = ALL_SECTIONS.findIndex(x => x.id === currentId);
     if (idx < ALL_SECTIONS.length - 1) {
       loadSection(ALL_SECTIONS[idx + 1].id);
