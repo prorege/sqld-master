@@ -545,9 +545,53 @@
     const item = ALL_SECTIONS.find(x => x.id === id);
     if (!item) return;
 
-    // iframe 로드 → 로드되면 완료 마킹
+    // iframe 로드 → 로드되면 완료 마킹 + 다음절 버튼 자동 연결
     const main = document.getElementById('mainContent');
-    main.innerHTML = `<iframe src="${item.file}" title="${item.name}" onload="markComplete('${id}')"></iframe>`;
+    main.innerHTML = `<iframe src="${item.file}" title="${item.name}"></iframe>`;
+    const iframe = main.querySelector('iframe');
+    iframe.addEventListener('load', () => {
+      markComplete(id);
+      // iframe 내부의 "다음 절 시작 →" 버튼을 통합 페이지의 다음 절 이동에 연결
+      try {
+        const doc = iframe.contentDocument || iframe.contentWindow.document;
+        // 절 마지막 슬라이드의 "다음 절 시작 →" 버튼
+        doc.querySelectorAll('.next-up-cta').forEach(btn => {
+          btn.style.cursor = 'pointer';
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            nextSection();
+          });
+        });
+        // 마지막 절의 "학습 허브로 돌아가기" 버튼 (final-cta)
+        doc.querySelectorAll('.final-cta').forEach(btn => {
+          btn.style.cursor = 'pointer';
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            showCompleteModal();
+          });
+          // 부모 <a> 태그가 있다면 그 링크도 무력화
+          const parentLink = btn.closest('a');
+          if (parentLink) {
+            parentLink.addEventListener('click', (e) => { e.preventDefault(); });
+            parentLink.removeAttribute('href');
+          }
+        });
+        // iframe 내부의 키보드 단축키 부모로 전달
+        doc.addEventListener('keydown', (e) => {
+          if (e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+            e.preventDefault();
+            if (e.key === 'ArrowRight') nextSection();
+            else prevSection();
+          } else if (e.key === 'Escape') {
+            closeCompleteModal();
+          }
+        });
+      } catch (err) {
+        console.warn('iframe content access failed:', err);
+      }
+    });
 
     // 헤더 업데이트
     const idx = ALL_SECTIONS.findIndex(x => x.id === id);
