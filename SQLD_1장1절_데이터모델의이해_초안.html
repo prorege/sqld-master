@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>SQLD 1장 1절 — 데이터 모델의 이해</title>
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background: #e2e8f0;
+    color: #1a202c;
+  }
+
+  /* A4 한 장 (210mm x 297mm) */
+  .page {
+    width: 210mm;
+    height: 297mm;
+    background: #fdfcf7;
+    margin: 20px auto;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: 32mm 132mm 133mm;  /* 헤더 / 이미지(상단 절반) / 텍스트(하단 절반) */
+  }
+
+  /* ============ 헤더 ============ */
+  .header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #2c5282 60%, #3182ce 100%);
+    color: #fff;
+    padding: 6mm 10mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    right: 8mm; top: 50%;
+    transform: translateY(-50%);
+    width: 18mm; height: 18mm;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+  .header .badge {
+    font-size: 9pt;
+    letter-spacing: 4px;
+    color: #90cdf4;
+    margin-bottom: 2mm;
+  }
+  .header .title {
+    font-size: 22pt;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .header .subtitle {
+    font-size: 10pt;
+    color: #cbd5e0;
+    margin-top: 2mm;
+    font-weight: 300;
+  }
+  .header .chapter-num {
+    position: absolute;
+    right: 12mm; top: 50%;
+    transform: translateY(-50%);
+    font-size: 16pt;
+    font-weight: 700;
+    color: #fff;
+    z-index: 2;
+  }
+
+  /* ============ 이미지(시각화) 영역 — 상단 절반 ============ */
+  .visual {
+    padding: 6mm 8mm;
+    background:
+      radial-gradient(ellipse at top right, #ebf8ff 0%, transparent 50%),
+      radial-gradient(ellipse at bottom left, #fef5e7 0%, transparent 50%),
+      #fdfcf7;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 4mm;
+  }
+  .viz-title {
+    grid-column: 1 / -1;
+    font-size: 11pt;
+    font-weight: 700;
+    color: #2c5282;
+    border-bottom: 1.5px solid #2c5282;
+    padding-bottom: 1.5mm;
+    margin-bottom: 1mm;
+    display: flex;
+    align-items: center;
+    gap: 3mm;
+  }
+  .viz-title::before {
+    content: '◆';
+    font-size: 9pt;
+  }
+  .viz-box {
+    background: #ffffff;
+    border-radius: 3mm;
+    padding: 3mm;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    display: flex;
+    flex-direction: column;
+  }
+  .viz-box-title {
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: #1e3a5f;
+    margin-bottom: 2mm;
+    text-align: center;
+  }
+  .viz-box svg { flex: 1; width: 100%; height: 100%; }
+
+  /* ============ 텍스트 영역 — 하단 절반 ============ */
+  .content {
+    padding: 6mm 8mm;
+    background: #fdfcf7;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto repeat(3, 1fr);
+    gap: 3mm 4mm;
+  }
+  .content-title {
+    grid-column: 1 / -1;
+    font-size: 11pt;
+    font-weight: 700;
+    color: #2c5282;
+    border-bottom: 1.5px solid #2c5282;
+    padding-bottom: 1.5mm;
+    display: flex;
+    align-items: center;
+    gap: 3mm;
+  }
+  .content-title::before {
+    content: '◆';
+    font-size: 9pt;
+  }
+  .concept {
+    background: #fff;
+    border-left: 3px solid #3182ce;
+    border-radius: 0 2mm 2mm 0;
+    padding: 2.5mm 3mm;
+    display: flex;
+    flex-direction: column;
+    gap: 1mm;
+  }
+  .concept.alt { border-left-color: #d69e2e; }
+  .concept.alt2 { border-left-color: #38a169; }
+  .concept-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 2mm;
+  }
+  .concept-name {
+    font-size: 9.5pt;
+    font-weight: 800;
+    color: #1a365d;
+  }
+  .concept-tag {
+    font-size: 6.5pt;
+    padding: 0.5mm 2mm;
+    border-radius: 2mm;
+    background: #edf2f7;
+    color: #4a5568;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .concept-tag.hot { background: #fed7d7; color: #742a2a; }
+  .concept-tag.mid { background: #fefcbf; color: #744210; }
+  .concept-body {
+    font-size: 8pt;
+    color: #2d3748;
+    line-height: 1.45;
+  }
+  .concept-body b { color: #c53030; font-weight: 700; }
+  .concept-body .kw { color: #2b6cb0; font-weight: 700; }
+
+  /* 푸터 */
+  .footer-band {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 7mm;
+    background: linear-gradient(90deg, #1e3a5f, #3182ce);
+    color: #fff;
+    font-size: 7.5pt;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10mm;
+    letter-spacing: 0.5px;
+  }
+
+  @media print {
+    body { background: #fff; }
+    .page { margin: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- ============ 헤더 ============ -->
+  <header class="header">
+    <div class="badge">SQLD · 과목 1 · 데이터 모델링의 이해</div>
+    <div class="title">데이터 모델의 이해</div>
+    <div class="subtitle">현실 세계의 정보를 추상화하여 데이터베이스로 옮기는 첫 단계</div>
+    <div class="chapter-num">CH 1 · §1</div>
+  </header>
+
+  <!-- ============ 이미지 / 시각화 영역 (상단 50%) ============ -->
+  <section class="visual">
+    <div class="viz-title">핵심 개념 다이어그램</div>
+
+    <!-- 1. 모델링 3단계 흐름 -->
+    <div class="viz-box">
+      <div class="viz-box-title">① 데이터 모델링 3단계 흐름</div>
+      <svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#3182ce"/>
+          </marker>
+        </defs>
+        <!-- 개념적 -->
+        <rect x="10" y="35" width="85" height="55" rx="6" fill="#bee3f8" stroke="#2b6cb0" stroke-width="1.5"/>
+        <text x="52" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#1a365d">개념적</text>
+        <text x="52" y="70" text-anchor="middle" font-size="8" fill="#2d3748">추상적 · 전사적</text>
+        <text x="52" y="82" text-anchor="middle" font-size="8" fill="#2d3748">핵심 엔터티</text>
+        <!-- 논리적 -->
+        <rect x="118" y="35" width="85" height="55" rx="6" fill="#fbd38d" stroke="#b7791f" stroke-width="1.5"/>
+        <text x="160" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#7b341e">논리적</text>
+        <text x="160" y="70" text-anchor="middle" font-size="8" fill="#2d3748">정규화 · 속성</text>
+        <text x="160" y="82" text-anchor="middle" font-size="8" fill="#2d3748">관계/식별자 확정</text>
+        <!-- 물리적 -->
+        <rect x="226" y="35" width="85" height="55" rx="6" fill="#9ae6b4" stroke="#276749" stroke-width="1.5"/>
+        <text x="268" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#22543d">물리적</text>
+        <text x="268" y="70" text-anchor="middle" font-size="8" fill="#2d3748">DBMS 종속</text>
+        <text x="268" y="82" text-anchor="middle" font-size="8" fill="#2d3748">성능 · 인덱스</text>
+        <!-- 화살표 -->
+        <line x1="95" y1="62" x2="115" y2="62" stroke="#3182ce" stroke-width="2" marker-end="url(#arrow1)"/>
+        <line x1="203" y1="62" x2="223" y2="62" stroke="#3182ce" stroke-width="2" marker-end="url(#arrow1)"/>
+        <!-- 추상화 화살표 -->
+        <text x="160" y="20" text-anchor="middle" font-size="9" font-weight="700" fill="#2b6cb0">← 추상적 ───── 구체적 →</text>
+        <text x="160" y="115" text-anchor="middle" font-size="8" fill="#718096">독립적 → DBMS 의존</text>
+      </svg>
+    </div>
+
+    <!-- 2. ANSI-SPARC 3계층 -->
+    <div class="viz-box">
+      <div class="viz-box-title">② ANSI-SPARC 3계층 & 데이터 독립성</div>
+      <svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg">
+        <!-- 외부 스키마 (3개 view) -->
+        <rect x="20" y="10" width="55" height="22" rx="4" fill="#fed7d7" stroke="#c53030"/>
+        <rect x="85" y="10" width="55" height="22" rx="4" fill="#fed7d7" stroke="#c53030"/>
+        <rect x="150" y="10" width="55" height="22" rx="4" fill="#fed7d7" stroke="#c53030"/>
+        <text x="112" y="25" text-anchor="middle" font-size="9" font-weight="700" fill="#742a2a">외부 스키마 (View)</text>
+        <text x="232" y="23" font-size="8" fill="#4a5568">← 사용자 관점</text>
+        <!-- 논리적 독립성 -->
+        <text x="160" y="45" text-anchor="middle" font-size="7.5" font-style="italic" fill="#2b6cb0">↕ 논리적 독립성</text>
+        <!-- 개념 스키마 -->
+        <rect x="20" y="50" width="185" height="22" rx="4" fill="#bee3f8" stroke="#2b6cb0"/>
+        <text x="112" y="65" text-anchor="middle" font-size="9" font-weight="700" fill="#1a365d">개념 스키마 (통합 뷰)</text>
+        <text x="232" y="63" font-size="8" fill="#4a5568">← DBA 관점</text>
+        <!-- 물리적 독립성 -->
+        <text x="160" y="85" text-anchor="middle" font-size="7.5" font-style="italic" fill="#2b6cb0">↕ 물리적 독립성</text>
+        <!-- 내부 스키마 -->
+        <rect x="20" y="90" width="185" height="22" rx="4" fill="#9ae6b4" stroke="#276749"/>
+        <text x="112" y="105" text-anchor="middle" font-size="9" font-weight="700" fill="#22543d">내부 스키마 (저장 구조)</text>
+        <text x="232" y="103" font-size="8" fill="#4a5568">← 저장 관점</text>
+      </svg>
+    </div>
+
+    <!-- 3. 모델링 3관점 -->
+    <div class="viz-box">
+      <div class="viz-box-title">③ 모델링 3가지 관점</div>
+      <svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg">
+        <!-- 삼각형 컨셉 -->
+        <circle cx="100" cy="50" r="32" fill="#bee3f8" stroke="#2b6cb0" stroke-width="1.5" opacity="0.85"/>
+        <circle cx="220" cy="50" r="32" fill="#fbb6ce" stroke="#b83280" stroke-width="1.5" opacity="0.85"/>
+        <circle cx="160" cy="100" r="32" fill="#fbd38d" stroke="#b7791f" stroke-width="1.5" opacity="0.85"/>
+        <text x="100" y="48" text-anchor="middle" font-size="9" font-weight="700" fill="#1a365d">데이터</text>
+        <text x="100" y="60" text-anchor="middle" font-size="7" fill="#2d3748">무엇(What)</text>
+        <text x="220" y="48" text-anchor="middle" font-size="9" font-weight="700" fill="#702459">프로세스</text>
+        <text x="220" y="60" text-anchor="middle" font-size="7" fill="#2d3748">어떻게(How)</text>
+        <text x="160" y="98" text-anchor="middle" font-size="9" font-weight="700" fill="#7b341e">상관(CRUD)</text>
+        <text x="160" y="110" text-anchor="middle" font-size="7" fill="#2d3748">상호작용</text>
+      </svg>
+    </div>
+
+    <!-- 4. ERD 표기법 -->
+    <div class="viz-box">
+      <div class="viz-box-title">④ ERD 표기법 비교</div>
+      <svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg">
+        <!-- Chen -->
+        <text x="55" y="15" text-anchor="middle" font-size="9" font-weight="700" fill="#2b6cb0">Chen (학술)</text>
+        <rect x="20" y="22" width="70" height="20" fill="#fff" stroke="#2b6cb0" stroke-width="1.5"/>
+        <text x="55" y="35" text-anchor="middle" font-size="8" fill="#1a365d">사원</text>
+        <polygon points="55,55 75,68 55,81 35,68" fill="#fff" stroke="#2b6cb0" stroke-width="1.5"/>
+        <text x="55" y="71" text-anchor="middle" font-size="6" fill="#1a365d">소속</text>
+        <line x1="55" y1="42" x2="55" y2="55" stroke="#2b6cb0"/>
+        <!-- IE (까마귀발) -->
+        <text x="160" y="15" text-anchor="middle" font-size="9" font-weight="700" fill="#b7791f">IE (까마귀발)</text>
+        <rect x="125" y="22" width="70" height="40" rx="2" fill="#fff" stroke="#b7791f" stroke-width="1.5"/>
+        <text x="160" y="35" text-anchor="middle" font-size="8" fill="#7b341e">사원</text>
+        <line x1="135" y1="42" x2="185" y2="42" stroke="#b7791f"/>
+        <text x="160" y="55" text-anchor="middle" font-size="7" fill="#7b341e">사번 (PK)</text>
+        <line x1="160" y1="62" x2="160" y2="85" stroke="#b7791f"/>
+        <!-- 까마귀발 -->
+        <line x1="160" y1="85" x2="150" y2="95" stroke="#b7791f"/>
+        <line x1="160" y1="85" x2="160" y2="95" stroke="#b7791f"/>
+        <line x1="160" y1="85" x2="170" y2="95" stroke="#b7791f"/>
+        <!-- Barker -->
+        <text x="265" y="15" text-anchor="middle" font-size="9" font-weight="700" fill="#276749">Barker</text>
+        <rect x="230" y="22" width="70" height="40" rx="20" fill="#fff" stroke="#276749" stroke-width="1.5"/>
+        <text x="265" y="38" text-anchor="middle" font-size="8" fill="#22543d">사원</text>
+        <text x="265" y="52" text-anchor="middle" font-size="6.5" fill="#22543d">#사번</text>
+        <line x1="265" y1="62" x2="265" y2="85" stroke="#276749" stroke-dasharray="2,2"/>
+        <text x="160" y="110" text-anchor="middle" font-size="7" fill="#718096">국내 SI 실무는 IE 표기법이 보편적</text>
+      </svg>
+    </div>
+
+  </section>
+
+  <!-- ============ 텍스트 영역 (하단 50%) ============ -->
+  <section class="content">
+    <div class="content-title">시험 빈출 포인트 — 핵심 개념 정리</div>
+
+    <!-- 개념 1 -->
+    <div class="concept">
+      <div class="concept-head">
+        <div class="concept-name">1. 모델링의 정의 · 특징</div>
+        <div class="concept-tag">하 · 정의 암기</div>
+      </div>
+      <div class="concept-body">
+        현실세계를 <span class="kw">단순화·추상화·명확화</span>하여 일정한 표기법으로 표현하는 과정.
+        3대 특징: <b>추상화 · 단순화 · 명확화</b>. 모델링은 <span class="kw">의사소통 도구</span>이자 데이터베이스 설계의 청사진.
+      </div>
+    </div>
+
+    <!-- 개념 2 -->
+    <div class="concept alt">
+      <div class="concept-head">
+        <div class="concept-name">2. 모델링의 3가지 관점</div>
+        <div class="concept-tag mid">중 · 출제↑</div>
+      </div>
+      <div class="concept-body">
+        <span class="kw">데이터 관점</span>(What·업무가 다루는 것) ·
+        <span class="kw">프로세스 관점</span>(How·업무가 하는 일) ·
+        <span class="kw">상관 관점</span>(데이터-프로세스 영향, <b>CRUD Matrix</b>).
+        SQLD는 주로 데이터 관점에 집중.
+      </div>
+    </div>
+
+    <!-- 개념 3 -->
+    <div class="concept alt2">
+      <div class="concept-head">
+        <div class="concept-name">3. 모델링의 3가지 유의점</div>
+        <div class="concept-tag mid">중 · 함정 빈출</div>
+      </div>
+      <div class="concept-body">
+        <b>중복(Duplication)</b> · <b>비유연성(Inflexibility)</b> · <b>비일관성(Inconsistency)</b>을 피해야 함.
+        같은 데이터가 여러 곳에 저장되면 변경 시 모두 갱신해야 하므로 <span class="kw">정규화</span>로 해결.
+      </div>
+    </div>
+
+    <!-- 개념 4 -->
+    <div class="concept">
+      <div class="concept-head">
+        <div class="concept-name">4. 데이터 모델링 3단계</div>
+        <div class="concept-tag hot">상 · 매년 출제</div>
+      </div>
+      <div class="concept-body">
+        <span class="kw">개념적</span>(추상적·전사적·핵심엔터티/ERD) →
+        <span class="kw">논리적</span>(정규화·속성·관계·식별자 정의, <b>재사용성↑</b>) →
+        <span class="kw">물리적</span>(DBMS 종속·성능·인덱스). 순서·특징 매칭 문제 단골.
+      </div>
+    </div>
+
+    <!-- 개념 5 -->
+    <div class="concept alt">
+      <div class="concept-head">
+        <div class="concept-name">5. 데이터 독립성 (ANSI-SPARC)</div>
+        <div class="concept-tag hot">상 · 핵심</div>
+      </div>
+      <div class="concept-body">
+        3단계: <span class="kw">외부(View)</span>·<span class="kw">개념(통합)</span>·<span class="kw">내부(저장)</span>.
+        <b>논리적 독립성</b>=개념 변경 시 외부 무영향, <b>물리적 독립성</b>=내부 변경 시 개념 무영향.
+        계층 연결은 <span class="kw">사상(Mapping)</span>.
+      </div>
+    </div>
+
+    <!-- 개념 6 -->
+    <div class="concept alt2">
+      <div class="concept-head">
+        <div class="concept-name">6. ERD 표기법</div>
+        <div class="concept-tag">하 · 비교 암기</div>
+      </div>
+      <div class="concept-body">
+        <span class="kw">Chen</span>(다이아몬드형 관계, 학술용) ·
+        <span class="kw">IE/까마귀발</span>(국내 SI 실무 표준) ·
+        <span class="kw">Barker</span>(점선=선택, 실선=필수). 작성순서: <b>엔터티→관계→관계명→관계참여도→필수여부</b>.
+      </div>
+    </div>
+  </section>
+
+  <!-- 푸터 -->
+  <div class="footer-band">
+    <span>SQLD 합격 마스터 시리즈</span>
+    <span>1장 · 데이터 모델링의 이해 · 1절 데이터 모델의 이해</span>
+    <span>v1.0 초안</span>
+  </div>
+
+</div>
+
+</body>
+</html>

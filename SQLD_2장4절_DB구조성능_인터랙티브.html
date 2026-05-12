@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>SQLD 2장 4절 — DB 구조와 성능 (인터랙티브)</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+  :root { --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #dbeafe; --accent: #ef4444; --accent-light: #fee2e2; --warning: #f59e0b; --warning-light: #fef3c7; --success: #10b981; --success-light: #d1fae5; --purple: #8b5cf6; --purple-light: #ede9fe; --text: #0f172a; --text-light: #64748b; --text-mute: #94a3b8; --bg: #ffffff; --bg-alt: #f8fafc; --bg-dim: #f1f5f9; --border: #e2e8f0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--text); background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 100%); overflow: hidden; line-height: 1.6; }
+  #app { height: 100vh; display: grid; grid-template-rows: 64px 1fr 76px; }
+  .top-bar { background: var(--bg); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 32px; gap: 24px; }
+  .brand { font-weight: 800; font-size: 17px; color: var(--primary-dark); display: flex; align-items: center; gap: 10px; }
+  .brand-badge { background: var(--primary); color: white; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; }
+  .progress { flex: 1; display: flex; align-items: center; gap: 6px; justify-content: center; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all 0.3s; cursor: pointer; }
+  .dot.done { background: var(--primary-light); } .dot.active { background: var(--primary); width: 24px; border-radius: 4px; }
+  .slide-num { color: var(--text-light); font-size: 13px; font-weight: 600; min-width: 60px; text-align: right; }
+  main { position: relative; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 32px 64px; overflow-y: auto; opacity: 0; transform: translateX(40px); pointer-events: none; transition: opacity 0.4s, transform 0.4s; }
+  .slide.active { opacity: 1; transform: translateX(0); pointer-events: auto; }
+  .slide-inner { max-width: 1200px; margin: 0 auto; }
+  .nav-bar { background: var(--bg); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+  .nav-btn { border: none; background: var(--bg-alt); color: var(--text); padding: 12px 22px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s; font-family: inherit; }
+  .nav-btn:hover:not(:disabled) { background: var(--primary-light); color: var(--primary-dark); }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .nav-btn.primary { background: var(--primary); color: white; } .nav-btn.primary:hover:not(:disabled) { background: var(--primary-dark); }
+  .nav-hint { color: var(--text-mute); font-size: 12px; }
+  kbd { background: var(--bg-dim); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font-size: 11px; font-family: inherit; }
+  .slide-title { font-size: 32px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.5px; }
+  .slide-subtitle { font-size: 16px; color: var(--text-light); margin-bottom: 32px; font-weight: 500; }
+  .slide-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--primary-light); color: var(--primary-dark); padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; margin-bottom: 16px; }
+  .chip-red { background: var(--accent-light); color: var(--accent); }
+  .chip-amber { background: var(--warning-light); color: #b45309; }
+  .chip-green { background: var(--success-light); color: #047857; }
+  .chip-purple { background: var(--purple-light); color: #6d28d9; }
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: all 0.25s; }
+  .card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 12px 24px -8px rgba(37, 99, 235, 0.15); }
+  .cover { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; gap: 24px; }
+  .cover-badge { display: inline-flex; background: white; border: 2px solid var(--primary); color: var(--primary); padding: 10px 24px; border-radius: 40px; font-weight: 700; font-size: 15px; letter-spacing: 2px; }
+  .cover h1 { font-size: 60px; font-weight: 900; letter-spacing: -2px; background: linear-gradient(135deg, var(--primary-dark) 0%, var(--purple) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1.1; }
+  .cover-desc { font-size: 19px; color: var(--text-light); max-width: 600px; line-height: 1.7; }
+  .cover-cta { margin-top: 24px; background: var(--primary); color: white; border: none; padding: 16px 36px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .cover-stats { display: flex; gap: 48px; margin-top: 16px; }
+  .cover-stat-num { font-size: 32px; font-weight: 800; color: var(--primary); }
+  .cover-stat-label { font-size: 13px; color: var(--text-light); font-weight: 600; }
+  .goals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 24px; }
+  .goal-num { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: var(--primary); color: white; border-radius: 10px; font-weight: 800; margin-bottom: 14px; font-size: 16px; }
+  .goal-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .goal-desc { font-size: 14px; color: var(--text-light); line-height: 1.6; }
+  .goal-tag { display: inline-block; margin-top: 12px; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .def-box { background: white; border: 1px solid var(--border); border-left: 4px solid var(--primary); padding: 24px; border-radius: 12px; margin-bottom: 24px; }
+  .def-label { font-size: 12px; font-weight: 700; color: var(--primary); letter-spacing: 2px; margin-bottom: 8px; }
+  .def-text { font-size: 19px; font-weight: 600; line-height: 1.7; }
+  .def-text mark { background: linear-gradient(180deg, transparent 60%, #fef08a 60%); padding: 0 2px; }
+
+  /* 슈퍼/서브타입 변환 3가지 */
+  .super-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .super-card { background: white; border: 2px solid var(--border); border-radius: 16px; padding: 20px; cursor: pointer; transition: all 0.25s; }
+  .super-card:hover { transform: translateY(-3px); border-color: var(--primary); }
+  .super-card.active { border-color: var(--primary); background: var(--primary-light); }
+  .super-tag { font-size: 11px; color: var(--text-light); letter-spacing: 2px; font-weight: 700; margin-bottom: 4px; }
+  .super-name { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+  .super-en { font-size: 12px; color: var(--text-light); margin-bottom: 14px; }
+  .super-svg { width: 100%; height: 110px; margin-bottom: 12px; background: var(--bg-alt); border-radius: 8px; padding: 8px; }
+  .super-body { font-size: 13px; line-height: 1.6; }
+  .super-pros { background: var(--success-light); padding: 8px 12px; border-radius: 8px; margin-top: 8px; font-size: 12px; }
+  .super-cons { background: var(--accent-light); padding: 8px 12px; border-radius: 8px; margin-top: 6px; font-size: 12px; }
+
+  /* PK/FK 설계 */
+  .pkfk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .pkfk-box { background: white; border: 2px solid var(--border); border-radius: 16px; padding: 24px; }
+  .pkfk-head { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+  .pkfk-sub { font-size: 13px; color: var(--text-light); margin-bottom: 14px; }
+  .pkfk-rule { background: var(--bg-alt); padding: 12px 16px; border-radius: 8px; margin-bottom: 10px; }
+  .pkfk-rule-name { font-weight: 800; color: var(--primary-dark); margin-bottom: 4px; font-size: 14px; }
+  .pkfk-rule-desc { font-size: 13px; color: var(--text); line-height: 1.5; }
+  .pkfk-example { background: var(--primary-light); padding: 12px 16px; border-radius: 8px; margin-top: 12px; font-size: 13px; font-family: monospace; }
+  .pkfk-example b { color: var(--primary-dark); }
+
+  /* PK 순서 비교 */
+  .pk-order-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .pk-order-card { background: white; border: 2px solid var(--border); border-radius: 12px; padding: 14px; }
+  .pk-order-card.good { border-color: var(--success); }
+  .pk-order-card.bad { border-color: var(--accent); }
+  .pk-order-title { font-weight: 800; margin-bottom: 8px; font-size: 14px; }
+  .pk-order-card.good .pk-order-title { color: #047857; }
+  .pk-order-card.bad .pk-order-title { color: #991b1b; }
+  .pk-order-code { background: var(--bg-alt); padding: 8px 12px; border-radius: 6px; font-family: monospace; font-size: 12px; margin-bottom: 8px; }
+  .pk-order-desc { font-size: 12px; color: var(--text-light); }
+
+  .insight-strip { background: var(--bg-alt); border-radius: 12px; padding: 18px 24px; display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+  .insight-strip-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; }
+  .insight-strip-text { font-size: 15px; font-weight: 600; }
+  .insight-strip-text strong { color: var(--primary); }
+  .quiz-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .quiz-progress-bar { flex: 1; height: 8px; background: var(--bg-dim); border-radius: 4px; overflow: hidden; }
+  .quiz-progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--purple)); border-radius: 4px; transition: width 0.4s; width: 0%; }
+  .quiz-counter { font-size: 13px; color: var(--text-light); font-weight: 700; }
+  .quiz-card { background: white; border: 2px solid var(--border); border-radius: 18px; padding: 32px; margin-bottom: 16px; }
+  .quiz-q-type { display: inline-block; background: var(--primary-light); color: var(--primary-dark); padding: 4px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; margin-bottom: 12px; }
+  .quiz-question { font-size: 20px; font-weight: 700; margin-bottom: 24px; line-height: 1.5; }
+  .quiz-options { display: grid; gap: 10px; }
+  .quiz-opt { background: var(--bg-alt); border: 2px solid var(--border); padding: 14px 18px; border-radius: 12px; cursor: pointer; transition: all 0.2s; font-size: 15px; font-weight: 500; font-family: inherit; text-align: left; display: flex; align-items: center; gap: 12px; }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-light); }
+  .opt-letter { width: 28px; height: 28px; background: white; border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+  .quiz-opt.correct { background: var(--success-light); border-color: var(--success); color: #047857; } .quiz-opt.correct .opt-letter { background: var(--success); color: white; border-color: var(--success); }
+  .quiz-opt.wrong { background: var(--accent-light); border-color: var(--accent); color: #991b1b; } .quiz-opt.wrong .opt-letter { background: var(--accent); color: white; border-color: var(--accent); }
+  .quiz-opt:disabled { cursor: default; }
+  .quiz-feedback { margin-top: 16px; padding: 14px 18px; border-radius: 10px; background: var(--bg-alt); font-size: 14px; line-height: 1.6; display: none; }
+  .quiz-feedback.show { display: block; } .quiz-feedback.correct { background: var(--success-light); } .quiz-feedback.wrong { background: var(--accent-light); }
+  .quiz-result { text-align: center; padding: 40px; }
+  .quiz-result-score { font-size: 80px; font-weight: 900; background: linear-gradient(135deg, var(--primary), var(--purple)); -webkit-background-clip: text; background-clip: text; color: transparent; margin: 16px 0; }
+  .quiz-result-label { font-size: 17px; color: var(--text-light); margin-bottom: 24px; }
+  .quiz-result-btn { background: var(--primary); color: white; border: none; padding: 12px 28px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 15px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px; }
+  .sum-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .sum-card-num { display: inline-block; background: var(--primary); color: white; width: 26px; height: 26px; text-align: center; line-height: 26px; border-radius: 8px; font-weight: 800; font-size: 13px; margin-bottom: 8px; }
+  .sum-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+  .sum-text { font-size: 13px; color: var(--text-light); line-height: 1.5; }
+  .next-up { background: linear-gradient(135deg, #1e40af 0%, #6d28d9 100%); color: white; padding: 28px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .next-up-label { font-size: 12px; opacity: 0.85; letter-spacing: 2px; margin-bottom: 4px; }
+  .next-up-title { font-size: 22px; font-weight: 800; }
+  .next-up-cta { background: white; color: var(--primary-dark); border: none; padding: 12px 24px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top-bar">
+    <div class="brand"><span class="brand-badge">SQLD</span><span>2장 4절 · DB 구조와 성능</span></div>
+    <div class="progress" id="progress"></div>
+    <div class="slide-num" id="slideNum">1 / 6</div>
+  </header>
+  <main id="slides">
+    <section class="slide active" data-slide="1">
+      <div class="slide-inner cover">
+        <div class="cover-badge">SQLD · 과목 1 · 2장 4절</div>
+        <h1>DB 구조와<br>성능</h1>
+        <p class="cover-desc">슈퍼/서브타입 변환과 PK/FK 설계 — 물리 모델링의 핵심.<br>"좋은 인덱스 = 좋은 성능"입니다.</p>
+        <div class="cover-stats">
+          <div><div class="cover-stat-num">2</div><div class="cover-stat-label">핵심 주제</div></div>
+          <div><div class="cover-stat-num">5</div><div class="cover-stat-label">미니 퀴즈</div></div>
+          <div><div class="cover-stat-num">~10</div><div class="cover-stat-label">학습 시간(분)</div></div>
+        </div>
+        <button class="cover-cta" onclick="goTo(2)">학습 시작하기 →</button>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="2">
+      <div class="slide-inner">
+        <div class="slide-chip">📚 학습 목표</div>
+        <h2 class="slide-title">이번 절에서 배울 2가지</h2>
+        <p class="slide-subtitle">상속 관계를 어떻게 테이블로 변환할지, 키를 어떻게 설계할지.</p>
+        <div class="goals-grid">
+          <div class="card"><div class="goal-num">1</div><div class="goal-title">슈퍼/서브타입 변환 ★</div><div class="goal-desc">One-To-One · Plus · Single 3가지 방법</div><span class="goal-tag chip-red">난이도 상</span></div>
+          <div class="card"><div class="goal-num">2</div><div class="goal-title">PK/FK 설계</div><div class="goal-desc">인덱스 특성 고려한 설계 원칙</div><span class="goal-tag chip-amber">난이도 중</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="3">
+      <div class="slide-inner">
+        <div class="slide-chip chip-red">① 슈퍼/서브타입 변환 · ★ 매년 출제</div>
+        <h2 class="slide-title">슈퍼타입과 서브타입을 어떻게 합칠까?</h2>
+        <p class="slide-subtitle">"개인고객"과 "법인고객"이 모두 "고객"을 상속한다면, 어떻게 테이블로 만들까요?</p>
+        <div class="super-grid">
+          <div class="super-card" onclick="togSuper(this)">
+            <div class="super-tag">변환 방식 1</div>
+            <div class="super-name">One-To-One Type</div>
+            <div class="super-en">개별 변환</div>
+            <svg class="super-svg" viewBox="0 0 280 100">
+              <rect x="20" y="10" width="80" height="35" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5" rx="3"/>
+              <text x="60" y="32" text-anchor="middle" font-size="11" font-weight="700">고객(슈퍼)</text>
+              <line x1="60" y1="45" x2="60" y2="60" stroke="#2563eb"/>
+              <rect x="10" y="60" width="60" height="32" fill="#fef3c7" stroke="#b45309" stroke-width="1.5" rx="3"/>
+              <text x="40" y="80" text-anchor="middle" font-size="10" font-weight="700">개인고객</text>
+              <line x1="60" y1="45" x2="180" y2="60" stroke="#2563eb"/>
+              <rect x="150" y="60" width="60" height="32" fill="#d1fae5" stroke="#047857" stroke-width="1.5" rx="3"/>
+              <text x="180" y="80" text-anchor="middle" font-size="10" font-weight="700">법인고객</text>
+            </svg>
+            <div class="super-body">슈퍼+서브 모두 <strong>별도 테이블</strong>로 만듦.</div>
+            <div class="super-pros">✓ 공통/개별 구분 명확, 확장성 ↑</div>
+            <div class="super-cons">✗ JOIN 비용 ↑, 데이터 분산</div>
+          </div>
+          <div class="super-card" onclick="togSuper(this)">
+            <div class="super-tag">변환 방식 2</div>
+            <div class="super-name">Plus Type</div>
+            <div class="super-en">서브타입 중심</div>
+            <svg class="super-svg" viewBox="0 0 280 100">
+              <rect x="10" y="30" width="120" height="50" fill="#fef3c7" stroke="#b45309" stroke-width="1.5" rx="3"/>
+              <text x="70" y="50" text-anchor="middle" font-size="11" font-weight="700">개인고객</text>
+              <text x="70" y="65" text-anchor="middle" font-size="9" fill="#64748b">+ 슈퍼 공통속성</text>
+              <rect x="150" y="30" width="120" height="50" fill="#d1fae5" stroke="#047857" stroke-width="1.5" rx="3"/>
+              <text x="210" y="50" text-anchor="middle" font-size="11" font-weight="700">법인고객</text>
+              <text x="210" y="65" text-anchor="middle" font-size="9" fill="#64748b">+ 슈퍼 공통속성</text>
+            </svg>
+            <div class="super-body">슈퍼타입을 <strong>서브타입별로 합쳐</strong> 통합. 서브가 2~3개일 때 적합.</div>
+            <div class="super-pros">✓ JOIN 적음, 각 서브별 처리 효율</div>
+            <div class="super-cons">✗ 공통 속성 중복</div>
+          </div>
+          <div class="super-card" onclick="togSuper(this)">
+            <div class="super-tag">변환 방식 3</div>
+            <div class="super-name">Single Type</div>
+            <div class="super-en">전체 통합</div>
+            <svg class="super-svg" viewBox="0 0 280 100">
+              <rect x="40" y="30" width="200" height="50" fill="#ede9fe" stroke="#6d28d9" stroke-width="2" rx="4"/>
+              <text x="140" y="50" text-anchor="middle" font-size="12" font-weight="800">통합 고객</text>
+              <text x="140" y="68" text-anchor="middle" font-size="9" fill="#64748b">구분코드 + 모든 속성</text>
+            </svg>
+            <div class="super-body">슈퍼+모든 서브를 <strong>하나의 테이블</strong>로. 구분 컬럼으로 식별.</div>
+            <div class="super-pros">✓ JOIN 없음, 처리 단순</div>
+            <div class="super-cons">✗ NULL 컬럼 多, 공간 낭비</div>
+          </div>
+        </div>
+        <div class="insight-strip">
+          <div class="insight-strip-icon">💡</div>
+          <div class="insight-strip-text"><strong>선택 기준</strong> · 데이터량 多·각각 처리 → <strong>One-To-One</strong> / 통합 처리 多 → <strong>Single</strong> / 중간 → <strong>Plus</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="4">
+      <div class="slide-inner">
+        <div class="slide-chip chip-amber">② 인덱스 특성을 고려한 PK/FK 설계</div>
+        <h2 class="slide-title">키 설계 = 인덱스 설계</h2>
+        <p class="slide-subtitle">PK는 자동으로 클러스터드 인덱스가 됩니다. 순서가 성능을 좌우!</p>
+        <div class="pkfk-grid">
+          <div class="pkfk-box">
+            <div class="pkfk-head">🔑 PK 설계 원칙</div>
+            <div class="pkfk-sub">PK는 자동 인덱스, 조회의 출발점</div>
+            <div class="pkfk-rule">
+              <div class="pkfk-rule-name">① 단순한 컬럼이 좋음</div>
+              <div class="pkfk-rule-desc">복합 PK보다 단일 PK가 인덱스 효율 ↑</div>
+            </div>
+            <div class="pkfk-rule">
+              <div class="pkfk-rule-name">② 자주 사용되는 컬럼이 앞쪽</div>
+              <div class="pkfk-rule-desc">복합 PK일 때 WHERE에 자주 쓰이는 컬럼을 앞에 배치 (인덱스 활용)</div>
+            </div>
+            <div class="pkfk-rule">
+              <div class="pkfk-rule-name">③ 값이 변하지 않아야</div>
+              <div class="pkfk-rule-desc">PK 변경은 비용이 매우 큼 (FK까지 영향)</div>
+            </div>
+            <div class="pkfk-example">예: <b>PK (사번, 입사일)</b> ← 사번이 앞 (자주 검색)</div>
+          </div>
+          <div class="pkfk-box">
+            <div class="pkfk-head">🔗 FK 설계 원칙</div>
+            <div class="pkfk-sub">FK는 자동 인덱스 X — 직접 만들어야!</div>
+            <div class="pkfk-rule">
+              <div class="pkfk-rule-name">① FK 컬럼에 인덱스 필수</div>
+              <div class="pkfk-rule-desc">JOIN 시 풀스캔 방지. 부모 삭제 시 자식 검색 빨라짐</div>
+            </div>
+            <div class="pkfk-rule">
+              <div class="pkfk-rule-name">② 참조 무결성 옵션 고려</div>
+              <div class="pkfk-rule-desc">CASCADE / SET NULL / RESTRICT — 업무에 맞게</div>
+            </div>
+            <div class="pkfk-rule">
+              <div class="pkfk-rule-name">③ NULL 허용 여부</div>
+              <div class="pkfk-rule-desc">선택 관계면 NULL 허용, 필수 관계면 NOT NULL</div>
+            </div>
+            <div class="pkfk-example">예: <b>CREATE INDEX idx_emp_dept ON 사원(부서코드);</b></div>
+          </div>
+        </div>
+        <h3 style="font-size:16px; font-weight:800; margin: 20px 0 10px;">📌 PK 컬럼 순서 — 성능 차이!</h3>
+        <div class="pk-order-cmp">
+          <div class="pk-order-card good">
+            <div class="pk-order-title">✓ 좋은 예</div>
+            <div class="pk-order-code">PK (사번, 입사일)<br>WHERE 사번 = 'E001'</div>
+            <div class="pk-order-desc">자주 쓰는 사번이 앞 → 인덱스 효율적 사용</div>
+          </div>
+          <div class="pk-order-card bad">
+            <div class="pk-order-title">✗ 나쁜 예</div>
+            <div class="pk-order-code">PK (입사일, 사번)<br>WHERE 사번 = 'E001'</div>
+            <div class="pk-order-desc">입사일이 앞 → 사번만으로 조회 시 인덱스 안 탐</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="5">
+      <div class="slide-inner" id="quizArea">
+        <div class="slide-chip chip-purple">🎯 미니 퀴즈</div>
+        <h2 class="slide-title">배운 내용 확인하기</h2>
+        <div class="quiz-progress"><div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quizFill"></div></div><div class="quiz-counter" id="quizCounter">0 / 5</div></div>
+        <div id="quizContainer"></div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="6">
+      <div class="slide-inner">
+        <div class="slide-chip chip-green">🎉 완료</div>
+        <h2 class="slide-title">한 줄 요약</h2>
+        <div class="summary-grid">
+          <div class="sum-card"><div class="sum-card-num">1</div><div class="sum-title">One-To-One</div><div class="sum-text">슈퍼+서브 모두 별도 테이블 · 확장성↑ JOIN↑</div></div>
+          <div class="sum-card"><div class="sum-card-num">2</div><div class="sum-title">Plus</div><div class="sum-text">슈퍼를 서브별로 합침 · JOIN↓ 중복↑</div></div>
+          <div class="sum-card"><div class="sum-card-num">3</div><div class="sum-title">Single</div><div class="sum-text">전체 통합 · 단순 NULL↑</div></div>
+          <div class="sum-card"><div class="sum-card-num">4</div><div class="sum-title">PK/FK 설계</div><div class="sum-text">자주쓰는 컬럼 앞 · FK엔 반드시 인덱스</div></div>
+        </div>
+        <div class="next-up">
+          <div><div class="next-up-label">NEXT UP</div><div class="next-up-title">2장 5절 · 분산 데이터베이스와 성능</div></div>
+          <button class="next-up-cta">다음 절 시작 →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="nav-bar">
+    <button class="nav-btn" id="prevBtn" onclick="prev()">← 이전</button>
+    <span class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 키로 이동</span>
+    <button class="nav-btn primary" id="nextBtn" onclick="next()">다음 →</button>
+  </footer>
+</div>
+<script>
+  const TOTAL = 6; let current = 1;
+  const slides = document.querySelectorAll('.slide');
+  const progressEl = document.getElementById('progress');
+  const slideNumEl = document.getElementById('slideNum');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  for (let i = 1; i <= TOTAL; i++) { const dot = document.createElement('div'); dot.className = 'dot'; dot.dataset.target = i; dot.addEventListener('click', () => goTo(i)); progressEl.appendChild(dot); }
+  function updateUI() {
+    slides.forEach(s => s.classList.toggle('active', parseInt(s.dataset.slide) === current));
+    progressEl.querySelectorAll('.dot').forEach((d, i) => { d.classList.remove('active', 'done'); if (i + 1 === current) d.classList.add('active'); else if (i + 1 < current) d.classList.add('done'); });
+    slideNumEl.textContent = `${current} / ${TOTAL}`;
+    prevBtn.disabled = current === 1; nextBtn.disabled = current === TOTAL;
+    nextBtn.textContent = current === TOTAL ? '완료 ✓' : '다음 →';
+    if (current === 5) initQuiz();
+  }
+  function goTo(n) { current = Math.max(1, Math.min(TOTAL, n)); updateUI(); }
+  function next() { goTo(current + 1); } function prev() { goTo(current - 1); }
+  document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); });
+  function togSuper(el) { el.parentElement.querySelectorAll('.super-card').forEach(c => { if (c !== el) c.classList.remove('active'); }); el.classList.toggle('active'); }
+
+  const QUIZ = [
+    { type: '객관식', q: '슈퍼/서브타입 변환에서 "슈퍼+서브 모두 별도 테이블로 만드는" 방식은?',
+      opts: ['One-To-One Type', 'Plus Type', 'Single Type', 'Multi Type'],
+      answer: 0, explain: 'One-To-One Type은 슈퍼와 서브 각각을 별도 테이블로 만듭니다. JOIN 비용이 있지만 확장성이 좋아요.' },
+    { type: '객관식', q: '모든 서브타입을 하나의 테이블로 통합하는 변환 방식은?',
+      opts: ['One-To-One', 'Plus', 'Single', 'Composite'],
+      answer: 2, explain: 'Single Type은 모든 데이터를 한 테이블로 통합. JOIN이 없어 단순하지만 NULL 컬럼이 많아질 수 있어요.' },
+    { type: 'OX', q: 'FK 컬럼은 자동으로 인덱스가 생성된다.',
+      opts: ['O — 맞다', 'X — 틀리다'], answer: 1,
+      explain: '틀립니다. PK는 자동 인덱스가 생성되지만 FK는 그렇지 않습니다. FK 컬럼에 인덱스를 직접 만들어야 JOIN 성능이 좋아져요.' },
+    { type: '객관식', q: '복합 PK 설계 시 가장 중요한 원칙은?',
+      opts: ['알파벳 순으로', '자주 사용되는 컬럼을 앞에', '컬럼 길이가 짧은 순으로', '랜덤한 순서로'],
+      answer: 1, explain: 'WHERE 절에 자주 사용되는 컬럼을 앞쪽에 배치해야 인덱스를 효율적으로 활용할 수 있습니다.' },
+    { type: '객관식', q: 'PK 변경이 일반적으로 어려운 이유는?',
+      opts: ['저장 공간이 늘어남', '연결된 FK도 모두 영향', '인덱스가 사라짐', '데이터 타입이 바뀜'],
+      answer: 1, explain: 'PK가 바뀌면 이를 참조하는 모든 FK도 함께 변경되어야 해서 비용이 매우 큽니다. PK는 불변성이 중요해요.' }
+  ];
+  let quizState = { idx: 0, score: 0, answered: false };
+  function initQuiz() { quizState = { idx: 0, score: 0, answered: false }; renderQuiz(); }
+  function renderQuiz() { if (quizState.idx >= QUIZ.length) return renderResult();
+    const q = QUIZ[quizState.idx];
+    document.getElementById('quizFill').style.width = (quizState.idx / QUIZ.length * 100) + '%';
+    document.getElementById('quizCounter').textContent = `${quizState.idx} / ${QUIZ.length}`;
+    document.getElementById('quizContainer').innerHTML = `<div class="quiz-card"><span class="quiz-q-type">${q.type} · Q${quizState.idx + 1}</span><div class="quiz-question">${q.q}</div><div class="quiz-options">${q.opts.map((opt, i) => `<button class="quiz-opt" onclick="answerQuiz(${i})"><span class="opt-letter">${String.fromCharCode(65 + i)}</span><span>${opt}</span></button>`).join('')}</div><div class="quiz-feedback" id="quizFeedback"></div></div>`;
+  }
+  function answerQuiz(i) { if (quizState.answered) return; quizState.answered = true;
+    const q = QUIZ[quizState.idx]; const correct = i === q.answer; if (correct) quizState.score++;
+    document.querySelectorAll('.quiz-opt').forEach((btn, idx) => { btn.disabled = true; if (idx === q.answer) btn.classList.add('correct'); else if (idx === i) btn.classList.add('wrong'); });
+    const fb = document.getElementById('quizFeedback'); fb.className = 'quiz-feedback show ' + (correct ? 'correct' : 'wrong');
+    fb.innerHTML = `<strong>${correct ? '✓ 정답!' : '✗ 오답'}</strong> · ${q.explain}<div style="margin-top:10px;"><button class="nav-btn primary" onclick="nextQuiz()" style="padding:8px 18px; font-size:13px;">${quizState.idx + 1 === QUIZ.length ? '결과 보기' : '다음 문제 →'}</button></div>`;
+    document.getElementById('quizFill').style.width = ((quizState.idx + 1) / QUIZ.length * 100) + '%';
+    document.getElementById('quizCounter').textContent = `${quizState.idx + 1} / ${QUIZ.length}`;
+  }
+  function nextQuiz() { quizState.idx++; quizState.answered = false; renderQuiz(); }
+  function renderResult() { const pct = Math.round(quizState.score / QUIZ.length * 100);
+    let msg = '훌륭해요!'; if (pct < 60) msg = '조금 더 복습이 필요해요.'; else if (pct < 80) msg = '잘 했어요!';
+    document.getElementById('quizContainer').innerHTML = `<div class="quiz-card quiz-result"><div style="font-size:48px;">🎯</div><div class="quiz-result-score">${quizState.score} / ${QUIZ.length}</div><div class="quiz-result-label">${msg}</div><button class="quiz-result-btn" onclick="initQuiz()">↻ 다시 풀기</button> <button class="quiz-result-btn" style="background:var(--success); margin-left:8px;" onclick="goTo(6)">요약 보기 →</button></div>`;
+  }
+  updateUI();
+</script>
+</body>
+</html>

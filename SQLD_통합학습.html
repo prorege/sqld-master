@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>SQLD 통합 학습 — 모든 절 한 페이지에서</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+  :root {
+    --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #dbeafe;
+    --accent: #ef4444; --accent-light: #fee2e2;
+    --warning: #f59e0b; --warning-light: #fef3c7;
+    --success: #10b981; --success-light: #d1fae5;
+    --purple: #8b5cf6; --purple-light: #ede9fe;
+    --text: #0f172a; --text-light: #64748b; --text-mute: #94a3b8;
+    --bg: #ffffff; --bg-alt: #f8fafc; --bg-dim: #f1f5f9;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Pretendard', system-ui, sans-serif;
+    color: var(--text);
+    background: var(--bg-alt);
+    line-height: 1.6;
+  }
+
+  #app {
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    grid-template-rows: 56px 1fr;
+    grid-template-areas: "header header" "sidebar main";
+  }
+
+  /* ============ 상단 헤더 ============ */
+  .top-header {
+    grid-area: header;
+    background: linear-gradient(90deg, #1e3a8a 0%, #6d28d9 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    z-index: 10;
+  }
+  .brand {
+    font-weight: 800;
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-badge {
+    background: rgba(255,255,255,0.2);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    backdrop-filter: blur(10px);
+  }
+  .current-section {
+    flex: 1;
+    font-size: 14px;
+    opacity: 0.9;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .progress-mini {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.15);
+    padding: 6px 14px;
+    border-radius: 20px;
+    backdrop-filter: blur(10px);
+  }
+  .progress-mini-bar {
+    width: 100px;
+    height: 6px;
+    background: rgba(255,255,255,0.25);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-mini-fill {
+    height: 100%;
+    background: white;
+    border-radius: 3px;
+    transition: width 0.4s;
+  }
+  .progress-mini-label {
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 60px;
+  }
+  .home-btn {
+    background: rgba(255,255,255,0.15);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+    backdrop-filter: blur(10px);
+  }
+  .home-btn:hover { background: rgba(255,255,255,0.25); }
+
+  /* ============ 좌측 사이드바 ============ */
+  .sidebar {
+    grid-area: sidebar;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px 0;
+  }
+  .subject-group { margin-bottom: 20px; }
+  .subject-header {
+    padding: 8px 20px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-light);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .chapter-group { margin-bottom: 4px; }
+  .chapter-header {
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary-dark);
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.15s;
+  }
+  .chapter-header:hover { background: var(--bg-alt); }
+  .chapter-toggle { font-size: 10px; transition: transform 0.2s; color: var(--text-mute); }
+  .chapter-group.collapsed .chapter-toggle { transform: rotate(-90deg); }
+  .chapter-group.collapsed .sections-list { display: none; }
+  .sections-list { padding: 4px 0; }
+  .section-item {
+    padding: 10px 16px 10px 36px;
+    font-size: 13px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text);
+  }
+  .section-item:hover {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+  }
+  .section-item.active {
+    background: var(--primary-light);
+    border-left-color: var(--primary);
+    color: var(--primary-dark);
+    font-weight: 700;
+  }
+  .section-item.completed {
+    color: var(--success);
+  }
+  .section-item.completed::before { content: '✓'; font-weight: 800; }
+  .section-item.active.completed { color: var(--primary-dark); }
+  .section-item.active.completed::before { content: '✓'; color: var(--success); }
+  .section-num { font-size: 11px; color: var(--text-mute); font-weight: 700; min-width: 36px; }
+  .section-item.active .section-num { color: var(--primary); }
+
+  /* 사이드바 푸터 */
+  .sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    margin-top: 16px;
+  }
+  .reset-btn {
+    width: 100%;
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
+    color: var(--text-light);
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+
+  /* ============ 메인 콘텐츠 ============ */
+  .main-content {
+    grid-area: main;
+    overflow: hidden;
+    position: relative;
+    background: var(--bg-alt);
+  }
+  iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: white;
+  }
+  .welcome {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px;
+  }
+  .welcome-emoji { font-size: 80px; margin-bottom: 16px; }
+  .welcome h1 {
+    font-size: 36px;
+    font-weight: 900;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--purple) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .welcome p {
+    font-size: 17px;
+    color: var(--text-light);
+    max-width: 500px;
+    margin-bottom: 28px;
+  }
+  .welcome-stats {
+    display: flex;
+    gap: 28px;
+  }
+  .welcome-stat {
+    background: white;
+    padding: 16px 24px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .welcome-stat-num { font-size: 28px; font-weight: 800; color: var(--primary); }
+  .welcome-stat-label { font-size: 12px; color: var(--text-light); font-weight: 700; }
+  .start-btn {
+    margin-top: 28px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+    box-shadow: 0 8px 24px -4px rgba(37,99,235,0.4);
+  }
+  .start-btn:hover {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+  }
+
+  @media (max-width: 900px) {
+    #app { grid-template-columns: 1fr; grid-template-areas: "header" "main"; }
+    .sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 상단 헤더 -->
+  <header class="top-header">
+    <div class="brand">
+      <span class="brand-badge">SQLD</span>
+      <span>합격 마스터 통합 학습</span>
+    </div>
+    <div class="current-section" id="currentSection">시작 화면</div>
+    <div class="progress-mini">
+      <span class="progress-mini-label" id="progressLabel">0 / 29</span>
+      <div class="progress-mini-bar"><div class="progress-mini-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <a class="home-btn" href="SQLD_학습허브.html">🏠 허브</a>
+  </header>
+
+  <!-- 좌측 사이드바 -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <!-- 메인 -->
+  <main class="main-content" id="mainContent">
+    <div class="welcome">
+      <div class="welcome-emoji">📚</div>
+      <h1>SQLD 합격 학습</h1>
+      <p>좌측 메뉴에서 절을 선택하면 인터랙티브 학습이 시작됩니다.<br>각 절은 표지 → 학습 → 미니 퀴즈 → 요약 흐름입니다.</p>
+      <div class="welcome-stats">
+        <div class="welcome-stat"><div class="welcome-stat-num">29</div><div class="welcome-stat-label">절</div></div>
+        <div class="welcome-stat"><div class="welcome-stat-num">145+</div><div class="welcome-stat-label">미니 퀴즈</div></div>
+        <div class="welcome-stat"><div class="welcome-stat-num">~6h</div><div class="welcome-stat-label">예상 학습</div></div>
+      </div>
+      <button class="start-btn" onclick="loadSection('1-1-1')">🚀 첫 번째 절부터 시작 →</button>
+    </div>
+  </main>
+</div>
+
+<script>
+  // ============ 데이터 ============
+  const SECTIONS = [
+    { subject: '과목 1', subTitle: '데이터 모델링의 이해', chapter: '1장. 데이터 모델링의 이해',
+      items: [
+        { id: '1-1-1', num: '1-1', name: '데이터 모델의 이해', file: 'SQLD_1장1절_인터랙티브.html' },
+        { id: '1-1-2', num: '1-2', name: '엔터티 (Entity)', file: 'SQLD_1장2절_엔터티_인터랙티브.html' },
+        { id: '1-1-3', num: '1-3', name: '속성 (Attribute)', file: 'SQLD_1장3절_속성_인터랙티브.html' },
+        { id: '1-1-4', num: '1-4', name: '관계 (Relationship)', file: 'SQLD_1장4절_관계_인터랙티브.html' },
+        { id: '1-1-5', num: '1-5', name: '식별자 (Identifier)', file: 'SQLD_1장5절_식별자_인터랙티브.html' }
+      ]},
+    { chapter: '2장. 데이터 모델과 SQL',
+      items: [
+        { id: '1-2-1', num: '2-1', name: '정규화', file: 'SQLD_2장1절_정규화_인터랙티브.html' },
+        { id: '1-2-2', num: '2-2', name: '반정규화', file: 'SQLD_2장2절_반정규화_인터랙티브.html' },
+        { id: '1-2-3', num: '2-3', name: '대용량 데이터 성능', file: 'SQLD_2장3절_대용량성능_인터랙티브.html' },
+        { id: '1-2-4', num: '2-4', name: 'DB 구조와 성능', file: 'SQLD_2장4절_DB구조성능_인터랙티브.html' },
+        { id: '1-2-5', num: '2-5', name: '분산 데이터베이스', file: 'SQLD_2장5절_분산DB_인터랙티브.html' },
+        { id: '1-2-6', num: '2-6', name: 'NULL과 식별자', file: 'SQLD_2장6절_NULL식별자_인터랙티브.html' }
+      ]},
+    { subject: '과목 2', subTitle: 'SQL 기본 및 활용', chapter: '1장. SQL 기본',
+      items: [
+        { id: '2-1-1', num: '1-1', name: '관계형 DB 개요', file: 'SQLD_과목2_1장1절_관계형DB_인터랙티브.html' },
+        { id: '2-1-2', num: '1-2', name: 'SELECT 문', file: 'SQLD_과목2_1장2절_SELECT_인터랙티브.html' },
+        { id: '2-1-3', num: '1-3', name: '함수 (Function)', file: 'SQLD_과목2_1장3절_함수_인터랙티브.html' },
+        { id: '2-1-4', num: '1-4', name: 'WHERE 절', file: 'SQLD_과목2_1장4절_WHERE_인터랙티브.html' },
+        { id: '2-1-5', num: '1-5', name: 'GROUP BY / HAVING', file: 'SQLD_과목2_1장5절_GROUPBY_인터랙티브.html' },
+        { id: '2-1-6', num: '1-6', name: 'ORDER BY', file: 'SQLD_과목2_1장6절_ORDERBY_인터랙티브.html' },
+        { id: '2-1-7', num: '1-7', name: 'JOIN (기본)', file: 'SQLD_과목2_1장7절_JOIN_인터랙티브.html' }
+      ]},
+    { chapter: '2장. SQL 활용',
+      items: [
+        { id: '2-2-1', num: '2-1', name: '표준 조인', file: 'SQLD_과목2_2장1절_표준조인_인터랙티브.html' },
+        { id: '2-2-2', num: '2-2', name: '집합 연산자', file: 'SQLD_과목2_2장2절_집합연산자_인터랙티브.html' },
+        { id: '2-2-3', num: '2-3', name: '계층형 질의 / 셀프 조인', file: 'SQLD_과목2_2장3절_계층형질의_인터랙티브.html' },
+        { id: '2-2-4', num: '2-4', name: '서브쿼리', file: 'SQLD_과목2_2장4절_서브쿼리_인터랙티브.html' },
+        { id: '2-2-5', num: '2-5', name: '그룹 함수', file: 'SQLD_과목2_2장5절_그룹함수_인터랙티브.html' },
+        { id: '2-2-6', num: '2-6', name: '윈도우 함수', file: 'SQLD_과목2_2장6절_윈도우함수_인터랙티브.html' },
+        { id: '2-2-7', num: '2-7', name: 'Top N / PIVOT / 정규식', file: 'SQLD_과목2_2장7절_TopN_PIVOT_정규식_인터랙티브.html' }
+      ]},
+    { chapter: '3장. 관리 구문',
+      items: [
+        { id: '2-3-1', num: '3-1', name: 'DML (조작어)', file: 'SQLD_과목2_3장1절_DML_인터랙티브.html' },
+        { id: '2-3-2', num: '3-2', name: 'TCL (트랜잭션)', file: 'SQLD_과목2_3장2절_TCL_인터랙티브.html' },
+        { id: '2-3-3', num: '3-3', name: 'DDL (정의어)', file: 'SQLD_과목2_3장3절_DDL_인터랙티브.html' },
+        { id: '2-3-4', num: '3-4', name: 'DCL (제어어)', file: 'SQLD_과목2_3장4절_DCL_인터랙티브.html' }
+      ]}
+  ];
+
+  const STORAGE_KEY = 'sqld_completed_sections';
+  const TOTAL = 29;
+  let currentId = null;
+
+  // ============ 사이드바 렌더링 ============
+  function renderSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    let html = '';
+    SECTIONS.forEach((group, idx) => {
+      if (group.subject) {
+        html += `<div class="subject-group"><div class="subject-header">${group.subject} · ${group.subTitle}</div>`;
+      }
+      html += `<div class="chapter-group" data-chapter="${idx}">`;
+      html += `<div class="chapter-header" onclick="toggleChapter(${idx})">
+        <span>${group.chapter}</span>
+        <span class="chapter-toggle">▼</span>
+      </div>`;
+      html += `<div class="sections-list">`;
+      group.items.forEach(item => {
+        html += `<div class="section-item" data-id="${item.id}" onclick="loadSection('${item.id}')">
+          <span class="section-num">${item.num}</span>
+          <span>${item.name}</span>
+        </div>`;
+      });
+      html += `</div></div>`;
+      if (group.subject && SECTIONS[idx+1] && !SECTIONS[idx+1].subject) {
+        // 같은 과목 내 다음 챕터 - 그룹 안 닫음
+      } else if (idx === 1 || idx === SECTIONS.length-1) {
+        html += `</div>`;
+      }
+    });
+    sidebar.innerHTML = html + `<div class="sidebar-footer"><button class="reset-btn" onclick="resetProgress()">↻ 학습 진행률 초기화</button></div>`;
+    updateProgress();
+  }
+
+  function toggleChapter(idx) {
+    const group = document.querySelector(`[data-chapter="${idx}"]`);
+    if (group) group.classList.toggle('collapsed');
+  }
+
+  // ============ 절 로딩 ============
+  function loadSection(id) {
+    currentId = id;
+    const main = document.getElementById('mainContent');
+    const item = findSection(id);
+    if (!item) return;
+
+    // iframe 로드
+    main.innerHTML = `<iframe src="${item.file}" onload="markComplete('${id}')"></iframe>`;
+
+    // 헤더 업데이트
+    document.getElementById('currentSection').textContent = `${item.num} · ${item.name}`;
+
+    // 활성 상태 갱신
+    document.querySelectorAll('.section-item').forEach(el => el.classList.remove('active'));
+    const active = document.querySelector(`[data-id="${id}"]`);
+    if (active) active.classList.add('active');
+  }
+
+  function findSection(id) {
+    for (const group of SECTIONS) {
+      for (const item of group.items) if (item.id === id) return item;
+    }
+    return null;
+  }
+
+  // ============ 진행률 ============
+  function getCompleted() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } }
+  function setCompleted(arr) { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+
+  function markComplete(id) {
+    const completed = getCompleted();
+    if (!completed.includes(id)) {
+      completed.push(id);
+      setCompleted(completed);
+      updateProgress();
+    }
+  }
+
+  function updateProgress() {
+    const completed = getCompleted();
+    const pct = Math.round(completed.length / TOTAL * 100);
+    document.getElementById('progressLabel').textContent = `${completed.length} / ${TOTAL}`;
+    document.getElementById('progressFill').style.width = pct + '%';
+
+    document.querySelectorAll('.section-item').forEach(el => {
+      el.classList.toggle('completed', completed.includes(el.dataset.id));
+    });
+  }
+
+  function resetProgress() {
+    if (confirm('학습 진행률을 모두 초기화하시겠습니까?')) {
+      localStorage.removeItem(STORAGE_KEY);
+      updateProgress();
+    }
+  }
+
+  // ============ 초기화 ============
+  renderSidebar();
+</script>
+</body>
+</html>

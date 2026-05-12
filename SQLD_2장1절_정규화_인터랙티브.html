@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>SQLD 2장 1절 — 정규화 (인터랙티브)</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+  :root { --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #dbeafe; --accent: #ef4444; --accent-light: #fee2e2; --warning: #f59e0b; --warning-light: #fef3c7; --success: #10b981; --success-light: #d1fae5; --purple: #8b5cf6; --purple-light: #ede9fe; --text: #0f172a; --text-light: #64748b; --text-mute: #94a3b8; --bg: #ffffff; --bg-alt: #f8fafc; --bg-dim: #f1f5f9; --border: #e2e8f0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--text); background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 100%); overflow: hidden; line-height: 1.6; }
+  #app { height: 100vh; display: grid; grid-template-rows: 64px 1fr 76px; }
+  .top-bar { background: var(--bg); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 32px; gap: 24px; }
+  .brand { font-weight: 800; font-size: 17px; color: var(--primary-dark); display: flex; align-items: center; gap: 10px; }
+  .brand-badge { background: var(--primary); color: white; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; }
+  .progress { flex: 1; display: flex; align-items: center; gap: 6px; justify-content: center; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all 0.3s; cursor: pointer; }
+  .dot.done { background: var(--primary-light); }
+  .dot.active { background: var(--primary); width: 24px; border-radius: 4px; }
+  .slide-num { color: var(--text-light); font-size: 13px; font-weight: 600; min-width: 60px; text-align: right; }
+  main { position: relative; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 32px 64px; overflow-y: auto; opacity: 0; transform: translateX(40px); pointer-events: none; transition: opacity 0.4s, transform 0.4s; }
+  .slide.active { opacity: 1; transform: translateX(0); pointer-events: auto; }
+  .slide-inner { max-width: 1200px; margin: 0 auto; }
+  .nav-bar { background: var(--bg); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+  .nav-btn { border: none; background: var(--bg-alt); color: var(--text); padding: 12px 22px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s; font-family: inherit; }
+  .nav-btn:hover:not(:disabled) { background: var(--primary-light); color: var(--primary-dark); }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .nav-btn.primary { background: var(--primary); color: white; }
+  .nav-btn.primary:hover:not(:disabled) { background: var(--primary-dark); }
+  .nav-hint { color: var(--text-mute); font-size: 12px; }
+  kbd { background: var(--bg-dim); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font-size: 11px; font-family: inherit; }
+  .slide-title { font-size: 32px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.5px; }
+  .slide-subtitle { font-size: 16px; color: var(--text-light); margin-bottom: 32px; font-weight: 500; }
+  .slide-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--primary-light); color: var(--primary-dark); padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; margin-bottom: 16px; }
+  .chip-red { background: var(--accent-light); color: var(--accent); }
+  .chip-amber { background: var(--warning-light); color: #b45309; }
+  .chip-green { background: var(--success-light); color: #047857; }
+  .chip-purple { background: var(--purple-light); color: #6d28d9; }
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: all 0.25s; }
+  .card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 12px 24px -8px rgba(37, 99, 235, 0.15); }
+  .cover { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; gap: 24px; }
+  .cover-badge { display: inline-flex; background: white; border: 2px solid var(--primary); color: var(--primary); padding: 10px 24px; border-radius: 40px; font-weight: 700; font-size: 15px; letter-spacing: 2px; }
+  .cover h1 { font-size: 72px; font-weight: 900; letter-spacing: -2px; background: linear-gradient(135deg, var(--primary-dark) 0%, var(--purple) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1.1; }
+  .cover-desc { font-size: 19px; color: var(--text-light); max-width: 600px; line-height: 1.7; }
+  .cover-cta { margin-top: 24px; background: var(--primary); color: white; border: none; padding: 16px 36px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .cover-stats { display: flex; gap: 48px; margin-top: 16px; }
+  .cover-stat-num { font-size: 32px; font-weight: 800; color: var(--primary); }
+  .cover-stat-label { font-size: 13px; color: var(--text-light); font-weight: 600; }
+  .goals-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 24px; }
+  .goal-num { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: var(--primary); color: white; border-radius: 10px; font-weight: 800; margin-bottom: 14px; font-size: 16px; }
+  .goal-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .goal-desc { font-size: 14px; color: var(--text-light); line-height: 1.6; }
+  .goal-tag { display: inline-block; margin-top: 12px; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .def-box { background: white; border: 1px solid var(--border); border-left: 4px solid var(--primary); padding: 24px; border-radius: 12px; margin-bottom: 24px; }
+  .def-label { font-size: 12px; font-weight: 700; color: var(--primary); letter-spacing: 2px; margin-bottom: 8px; }
+  .def-text { font-size: 19px; font-weight: 600; line-height: 1.7; }
+  .def-text mark { background: linear-gradient(180deg, transparent 60%, #fef08a 60%); padding: 0 2px; }
+
+  /* FD 시각화 */
+  .fd-demo { background: white; border: 2px solid var(--border); border-radius: 14px; padding: 24px; }
+  .fd-formula { font-family: monospace; font-size: 28px; text-align: center; padding: 20px; background: var(--bg-alt); border-radius: 10px; margin: 16px 0; }
+  .fd-formula .det { color: var(--primary); font-weight: 800; }
+  .fd-formula .arr { color: var(--accent); margin: 0 12px; }
+  .fd-formula .dep { color: var(--success); font-weight: 800; }
+  .fd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+  .fd-card { background: var(--bg-alt); padding: 14px 18px; border-radius: 10px; }
+  .fd-card h5 { color: var(--primary); margin-bottom: 6px; font-size: 14px; }
+  .fd-card p { font-size: 13px; color: var(--text); line-height: 1.6; }
+
+  /* 정규화 단계 - 테이블 변환 */
+  .norm-steps { display: grid; gap: 14px; }
+  .norm-step { background: white; border: 2px solid var(--border); border-radius: 14px; padding: 20px; cursor: pointer; transition: all 0.25s; }
+  .norm-step:hover { border-color: var(--primary); transform: translateY(-2px); }
+  .norm-step.active { border-color: var(--primary); background: var(--primary-light); }
+  .norm-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .norm-badge { background: var(--primary); color: white; padding: 6px 14px; border-radius: 8px; font-size: 14px; font-weight: 800; }
+  .norm-title { font-size: 18px; font-weight: 800; }
+  .norm-sub { font-size: 13px; color: var(--text-light); margin-left: auto; }
+  .norm-body { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; }
+  .norm-table { background: var(--bg-alt); border-radius: 8px; padding: 12px; font-family: monospace; font-size: 12px; line-height: 1.6; }
+  .norm-arr { font-size: 24px; color: var(--accent); text-align: center; }
+  .norm-explain { background: var(--bg-alt); padding: 10px 14px; border-radius: 8px; margin-top: 10px; font-size: 13px; color: var(--text); }
+  .norm-explain b { color: var(--primary); }
+  .tbl-th { font-weight: 800; color: var(--primary-dark); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 4px; }
+  .bad-cell { background: #fee2e2; padding: 2px 4px; border-radius: 3px; color: #991b1b; }
+
+  /* BCNF/4NF/5NF 카드 */
+  .higher-norms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .higher-card { background: white; border: 2px solid var(--border); border-radius: 14px; padding: 20px; cursor: pointer; transition: all 0.25s; }
+  .higher-card:hover { transform: translateY(-3px); border-color: var(--primary); box-shadow: 0 12px 20px -8px rgba(0,0,0,0.1); }
+  .higher-card.active { background: var(--primary-light); border-color: var(--primary); }
+  .higher-badge { display: inline-block; background: var(--primary); color: white; padding: 4px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; margin-bottom: 10px; }
+  .higher-name { font-size: 17px; font-weight: 800; margin-bottom: 6px; }
+  .higher-desc { font-size: 13px; color: var(--text-light); line-height: 1.6; }
+  .higher-ex { background: var(--bg-alt); padding: 8px 12px; border-radius: 6px; margin-top: 10px; font-size: 12px; font-family: monospace; }
+
+  /* 성능 트레이드오프 */
+  .tradeoff { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .to-box { background: white; border: 2px solid var(--border); border-radius: 16px; padding: 24px; }
+  .to-box.pro { border-color: var(--success); }
+  .to-box.con { border-color: var(--accent); }
+  .to-head { font-size: 18px; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  .to-list { display: grid; gap: 10px; }
+  .to-item { background: var(--bg-alt); padding: 10px 14px; border-radius: 8px; font-size: 14px; }
+  .to-box.pro .to-item::before { content: '✓ '; color: var(--success); font-weight: 800; }
+  .to-box.con .to-item::before { content: '✗ '; color: var(--accent); font-weight: 800; }
+  .to-box.pro .to-head { color: #047857; }
+  .to-box.con .to-head { color: #991b1b; }
+
+  .insight-strip { background: var(--bg-alt); border-radius: 12px; padding: 18px 24px; display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+  .insight-strip-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; }
+  .insight-strip-text { font-size: 15px; font-weight: 600; }
+  .insight-strip-text strong { color: var(--primary); }
+
+  .quiz-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .quiz-progress-bar { flex: 1; height: 8px; background: var(--bg-dim); border-radius: 4px; overflow: hidden; }
+  .quiz-progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--purple)); border-radius: 4px; transition: width 0.4s; width: 0%; }
+  .quiz-counter { font-size: 13px; color: var(--text-light); font-weight: 700; }
+  .quiz-card { background: white; border: 2px solid var(--border); border-radius: 18px; padding: 32px; margin-bottom: 16px; }
+  .quiz-q-type { display: inline-block; background: var(--primary-light); color: var(--primary-dark); padding: 4px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; margin-bottom: 12px; }
+  .quiz-question { font-size: 20px; font-weight: 700; margin-bottom: 24px; line-height: 1.5; }
+  .quiz-options { display: grid; gap: 10px; }
+  .quiz-opt { background: var(--bg-alt); border: 2px solid var(--border); padding: 14px 18px; border-radius: 12px; cursor: pointer; transition: all 0.2s; font-size: 15px; font-weight: 500; font-family: inherit; text-align: left; display: flex; align-items: center; gap: 12px; }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-light); }
+  .opt-letter { width: 28px; height: 28px; background: white; border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+  .quiz-opt.correct { background: var(--success-light); border-color: var(--success); color: #047857; }
+  .quiz-opt.correct .opt-letter { background: var(--success); color: white; border-color: var(--success); }
+  .quiz-opt.wrong { background: var(--accent-light); border-color: var(--accent); color: #991b1b; }
+  .quiz-opt.wrong .opt-letter { background: var(--accent); color: white; border-color: var(--accent); }
+  .quiz-opt:disabled { cursor: default; }
+  .quiz-feedback { margin-top: 16px; padding: 14px 18px; border-radius: 10px; background: var(--bg-alt); font-size: 14px; line-height: 1.6; display: none; }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: var(--success-light); }
+  .quiz-feedback.wrong { background: var(--accent-light); }
+  .quiz-result { text-align: center; padding: 40px; }
+  .quiz-result-score { font-size: 80px; font-weight: 900; background: linear-gradient(135deg, var(--primary), var(--purple)); -webkit-background-clip: text; background-clip: text; color: transparent; margin: 16px 0; }
+  .quiz-result-label { font-size: 17px; color: var(--text-light); margin-bottom: 24px; }
+  .quiz-result-btn { background: var(--primary); color: white; border: none; padding: 12px 28px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 15px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px; }
+  .sum-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .sum-card-num { display: inline-block; background: var(--primary); color: white; width: 26px; height: 26px; text-align: center; line-height: 26px; border-radius: 8px; font-weight: 800; font-size: 13px; margin-bottom: 8px; }
+  .sum-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+  .sum-text { font-size: 13px; color: var(--text-light); line-height: 1.5; }
+  .next-up { background: linear-gradient(135deg, #1e40af 0%, #6d28d9 100%); color: white; padding: 28px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .next-up-label { font-size: 12px; opacity: 0.85; letter-spacing: 2px; margin-bottom: 4px; }
+  .next-up-title { font-size: 22px; font-weight: 800; }
+  .next-up-cta { background: white; color: var(--primary-dark); border: none; padding: 12px 24px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top-bar">
+    <div class="brand"><span class="brand-badge">SQLD</span><span>2장 1절 · 정규화 (Normalization)</span></div>
+    <div class="progress" id="progress"></div>
+    <div class="slide-num" id="slideNum">1 / 8</div>
+  </header>
+  <main id="slides">
+
+    <section class="slide active" data-slide="1">
+      <div class="slide-inner cover">
+        <div class="cover-badge">SQLD · 과목 1 · 2장 1절</div>
+        <h1>정규화<br>(Normalization)</h1>
+        <p class="cover-desc">데이터 중복을 제거하고 무결성을 높이는 핵심 기법.<br>"좋은 데이터 모델"의 기준이 되는 과정입니다.</p>
+        <div class="cover-stats">
+          <div><div class="cover-stat-num">6</div><div class="cover-stat-label">정규형 단계</div></div>
+          <div><div class="cover-stat-num">5</div><div class="cover-stat-label">미니 퀴즈</div></div>
+          <div><div class="cover-stat-num">~15</div><div class="cover-stat-label">학습 시간(분)</div></div>
+        </div>
+        <button class="cover-cta" onclick="goTo(2)">학습 시작하기 →</button>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="2">
+      <div class="slide-inner">
+        <div class="slide-chip">📚 학습 목표</div>
+        <h2 class="slide-title">이번 절에서 배울 4가지</h2>
+        <p class="slide-subtitle">정규형은 단계별로 이해하는 게 중요. 차근차근 따라오세요.</p>
+        <div class="goals-grid">
+          <div class="card"><div class="goal-num">1</div><div class="goal-title">함수적 종속성</div><div class="goal-desc">정규화의 출발점 — A → B 관계</div><span class="goal-tag chip-red">난이도 상</span></div>
+          <div class="card"><div class="goal-num">2</div><div class="goal-title">1NF → 2NF → 3NF</div><div class="goal-desc">SQLD 시험의 핵심 — 3단계까지!</div><span class="goal-tag chip-red">난이도 상</span></div>
+          <div class="card"><div class="goal-num">3</div><div class="goal-title">BCNF, 4NF, 5NF</div><div class="goal-desc">고급 정규형 — 간단히 개념만</div><span class="goal-tag chip-red">난이도 상</span></div>
+          <div class="card"><div class="goal-num">4</div><div class="goal-title">정규화와 성능</div><div class="goal-desc">정규화의 장단점 트레이드오프</div><span class="goal-tag chip-amber">난이도 중</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="3">
+      <div class="slide-inner">
+        <div class="slide-chip chip-red">① 함수적 종속성 (FD) · ★ 핵심</div>
+        <h2 class="slide-title">A → B "A가 B를 결정한다"</h2>
+        <p class="slide-subtitle">정규화는 FD(Functional Dependency)를 기반으로 합니다.</p>
+        <div class="def-box">
+          <div class="def-label">📖 정 의</div>
+          <div class="def-text">속성 A의 값을 알면 <mark>속성 B의 값이 유일하게 결정</mark>될 때,<br>"B는 A에 함수적으로 종속된다"고 한다.</div>
+        </div>
+        <div class="fd-demo">
+          <div class="fd-formula">
+            <span class="det">사번</span><span class="arr">→</span><span class="dep">이름, 부서, 직급</span>
+          </div>
+          <p style="text-align:center; color:var(--text-light); margin-top:4px;">"사번을 알면 이름·부서·직급이 결정된다"</p>
+          <div class="fd-grid">
+            <div class="fd-card">
+              <h5>🎯 결정자 (Determinant)</h5>
+              <p>다른 속성을 결정하는 속성. PK는 항상 결정자. 예: <strong>사번</strong></p>
+            </div>
+            <div class="fd-card">
+              <h5>🎁 종속자 (Dependent)</h5>
+              <p>결정자에 의해 값이 결정되는 속성. 예: <strong>이름, 부서, 직급</strong></p>
+            </div>
+            <div class="fd-card">
+              <h5>📦 부분 함수 종속</h5>
+              <p>복합키의 <strong>일부</strong>에만 종속되는 경우. 2NF에서 제거 대상.</p>
+            </div>
+            <div class="fd-card">
+              <h5>🔗 이행 함수 종속</h5>
+              <p>A→B→C 처럼 <strong>간접</strong> 종속. 3NF에서 제거 대상.</p>
+            </div>
+          </div>
+        </div>
+        <div class="insight-strip">
+          <div class="insight-strip-icon">💡</div>
+          <div class="insight-strip-text"><strong>핵심</strong> · 정규화 = <strong>잘못된 함수적 종속성을 단계적으로 제거</strong>하는 과정</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="4">
+      <div class="slide-inner">
+        <div class="slide-chip chip-red">② 1NF → 2NF → 3NF · ★ 매년 출제</div>
+        <h2 class="slide-title">정규화의 3단계</h2>
+        <p class="slide-subtitle">각 단계를 클릭해서 변화를 확인하세요.</p>
+        <div class="norm-steps">
+          <div class="norm-step" onclick="togNorm(this)">
+            <div class="norm-head">
+              <div class="norm-badge">1NF</div>
+              <div class="norm-title">제1정규형 · 원자값(Atomic)</div>
+              <div class="norm-sub">"한 셀에 값 하나만!"</div>
+            </div>
+            <div class="norm-body">
+              <div class="norm-table">
+                <div class="tbl-th">주문 (위반)</div>
+                001 | 홍 | <span class="bad-cell">A,B,C</span><br>
+                002 | 김 | <span class="bad-cell">A,D</span>
+              </div>
+              <div class="norm-arr">→</div>
+              <div class="norm-table">
+                <div class="tbl-th">주문 (1NF)</div>
+                001 | 홍 | A<br>
+                001 | 홍 | B<br>
+                001 | 홍 | C<br>
+                002 | 김 | A<br>
+                002 | 김 | D
+              </div>
+            </div>
+            <div class="norm-explain">한 셀의 <b>다중값(A,B,C)</b>을 여러 행으로 분리. 모든 속성이 <b>원자값</b>이 되도록!</div>
+          </div>
+
+          <div class="norm-step" onclick="togNorm(this)">
+            <div class="norm-head">
+              <div class="norm-badge">2NF</div>
+              <div class="norm-title">제2정규형 · 부분 함수 종속 제거</div>
+              <div class="norm-sub">복합키의 일부에 종속되는 속성 분리</div>
+            </div>
+            <div class="norm-body">
+              <div class="norm-table">
+                <div class="tbl-th">주문상세 (1NF)</div>
+                PK: <span class="bad-cell">주문번호+상품번호</span><br>
+                고객명 ← 주문번호에만 종속<br>
+                상품명 ← 상품번호에만 종속<br>
+                수량 ← (주문+상품)에 종속
+              </div>
+              <div class="norm-arr">→</div>
+              <div class="norm-table">
+                <div class="tbl-th">분리 (2NF)</div>
+                [주문] 주문번호 | 고객명<br>
+                [상품] 상품번호 | 상품명<br>
+                [주문상세] 주문+상품 | 수량
+              </div>
+            </div>
+            <div class="norm-explain"><b>복합 PK의 일부에만</b> 종속되는 속성은 별도 엔터티로! (예: 고객명은 주문번호에만 종속)</div>
+          </div>
+
+          <div class="norm-step" onclick="togNorm(this)">
+            <div class="norm-head">
+              <div class="norm-badge">3NF</div>
+              <div class="norm-title">제3정규형 · 이행 함수 종속 제거</div>
+              <div class="norm-sub">A→B→C 형태의 간접 종속 제거</div>
+            </div>
+            <div class="norm-body">
+              <div class="norm-table">
+                <div class="tbl-th">사원 (2NF)</div>
+                사번 → 부서코드 → 부서명<br>
+                <br>
+                E001 | D01 | <span class="bad-cell">개발팀</span><br>
+                E002 | D01 | <span class="bad-cell">개발팀</span><br>
+                E003 | D02 | 영업팀
+              </div>
+              <div class="norm-arr">→</div>
+              <div class="norm-table">
+                <div class="tbl-th">분리 (3NF)</div>
+                [사원] 사번 | 부서코드<br>
+                E001 | D01<br>
+                E002 | D01<br>
+                <br>
+                [부서] 부서코드 | 부서명<br>
+                D01 | 개발팀
+              </div>
+            </div>
+            <div class="norm-explain"><b>이행 종속(A→B→C)</b>의 중간을 분리. "사번→부서코드→부서명"은 부서명이 부서코드에 종속 → 부서 엔터티로!</div>
+          </div>
+        </div>
+        <div class="insight-strip">
+          <div class="insight-strip-icon">★</div>
+          <div class="insight-strip-text"><strong>암기</strong> · "1=원자값, 2=부분종속 제거, 3=이행종속 제거" — 단계별 차이가 시험 단골!</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="5">
+      <div class="slide-inner">
+        <div class="slide-chip chip-amber">③ 고급 정규형 — BCNF, 4NF, 5NF</div>
+        <h2 class="slide-title">3NF 이후의 정규형</h2>
+        <p class="slide-subtitle">실무에서는 3NF까지 하는 경우가 많지만, 시험에선 알아두세요.</p>
+        <div class="higher-norms">
+          <div class="higher-card" onclick="togHigh(this)">
+            <div class="higher-badge">BCNF</div>
+            <div class="higher-name">Boyce-Codd NF</div>
+            <div class="higher-desc">3NF + <strong>모든 결정자가 후보키</strong>가 되어야 함. 3NF보다 엄격.</div>
+            <div class="higher-ex">결정자 ⊆ 후보키 집합</div>
+          </div>
+          <div class="higher-card" onclick="togHigh(this)">
+            <div class="higher-badge">4NF</div>
+            <div class="higher-name">제4정규형</div>
+            <div class="higher-desc">BCNF + <strong>다치 종속(Multi-Valued Dependency)</strong> 제거.</div>
+            <div class="higher-ex">한 속성이 여러 값과 독립적으로 묶이는 경우 분리</div>
+          </div>
+          <div class="higher-card" onclick="togHigh(this)">
+            <div class="higher-badge">5NF</div>
+            <div class="higher-name">제5정규형</div>
+            <div class="higher-desc">4NF + <strong>조인 종속(Join Dependency)</strong> 제거. 가장 엄격한 정규형.</div>
+            <div class="higher-ex">테이블을 3개 이상으로 분해해야 무손실 조인 가능</div>
+          </div>
+        </div>
+        <div class="insight-strip" style="margin-top:20px;">
+          <div class="insight-strip-icon">💡</div>
+          <div class="insight-strip-text"><strong>실무 현실</strong> · 대부분 <strong>3NF까지 정규화</strong>하고 멈춤. BCNF 이상은 학술적 의미 ↑, 실무 적용 ↓</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="6">
+      <div class="slide-inner">
+        <div class="slide-chip chip-amber">④ 정규화와 성능</div>
+        <h2 class="slide-title">정규화의 장단점</h2>
+        <p class="slide-subtitle">정규화는 만능이 아닙니다. 트레이드오프를 이해해야 해요.</p>
+        <div class="tradeoff">
+          <div class="to-box pro">
+            <div class="to-head">✓ 정규화 → 좋아지는 것</div>
+            <div class="to-list">
+              <div class="to-item"><strong>데이터 무결성</strong> 향상</div>
+              <div class="to-item"><strong>중복</strong> 제거 → 저장공간 절약</div>
+              <div class="to-item"><strong>이상 현상</strong>(삽입·삭제·갱신) 방지</div>
+              <div class="to-item">데이터 모델의 <strong>유연성</strong> 증가</div>
+            </div>
+          </div>
+          <div class="to-box con">
+            <div class="to-head">✗ 정규화 → 나빠지는 것</div>
+            <div class="to-list">
+              <div class="to-item"><strong>조회 성능 저하</strong> (JOIN 증가)</div>
+              <div class="to-item">테이블 수 증가 → <strong>복잡도</strong> ↑</div>
+              <div class="to-item">대용량 환경에서 <strong>응답 시간</strong> ↑</div>
+              <div class="to-item">집계 쿼리 부담</div>
+            </div>
+          </div>
+        </div>
+        <div class="insight-strip">
+          <div class="insight-strip-icon">⚖</div>
+          <div class="insight-strip-text"><strong>해결책</strong> · 일반적으로 3NF까지 정규화 후, 조회 성능이 필요한 곳만 <strong>반정규화(De-normalization)</strong> 적용 → 다음 절!</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="7">
+      <div class="slide-inner" id="quizArea">
+        <div class="slide-chip chip-purple">🎯 미니 퀴즈</div>
+        <h2 class="slide-title">배운 내용 확인하기</h2>
+        <p class="slide-subtitle">5문제로 핵심 점검!</p>
+        <div class="quiz-progress">
+          <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quizFill"></div></div>
+          <div class="quiz-counter" id="quizCounter">0 / 5</div>
+        </div>
+        <div id="quizContainer"></div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="8">
+      <div class="slide-inner">
+        <div class="slide-chip chip-green">🎉 완료</div>
+        <h2 class="slide-title">한 줄 요약</h2>
+        <div class="summary-grid">
+          <div class="sum-card"><div class="sum-card-num">1</div><div class="sum-title">함수적 종속성</div><div class="sum-text">A→B "A가 B를 결정". 정규화의 기반</div></div>
+          <div class="sum-card"><div class="sum-card-num">2</div><div class="sum-title">1NF · 2NF · 3NF ★</div><div class="sum-text">원자값 → 부분종속 제거 → 이행종속 제거</div></div>
+          <div class="sum-card"><div class="sum-card-num">3</div><div class="sum-title">BCNF / 4NF / 5NF</div><div class="sum-text">결정자=후보키 / 다치종속 / 조인종속 제거</div></div>
+          <div class="sum-card"><div class="sum-card-num">4</div><div class="sum-title">정규화 vs 성능</div><div class="sum-text">무결성↑ 대신 조회속도↓ → 반정규화로 절충</div></div>
+        </div>
+        <div class="next-up">
+          <div><div class="next-up-label">NEXT UP</div><div class="next-up-title">2장 2절 · 반정규화 (De-normalization)</div></div>
+          <button class="next-up-cta">다음 절 시작 →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="nav-bar">
+    <button class="nav-btn" id="prevBtn" onclick="prev()">← 이전</button>
+    <span class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 키로 이동</span>
+    <button class="nav-btn primary" id="nextBtn" onclick="next()">다음 →</button>
+  </footer>
+</div>
+<script>
+  const TOTAL = 8;
+  let current = 1;
+  const slides = document.querySelectorAll('.slide');
+  const progressEl = document.getElementById('progress');
+  const slideNumEl = document.getElementById('slideNum');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  for (let i = 1; i <= TOTAL; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot'; dot.dataset.target = i;
+    dot.addEventListener('click', () => goTo(i));
+    progressEl.appendChild(dot);
+  }
+  function updateUI() {
+    slides.forEach(s => s.classList.toggle('active', parseInt(s.dataset.slide) === current));
+    progressEl.querySelectorAll('.dot').forEach((d, i) => {
+      d.classList.remove('active', 'done');
+      if (i + 1 === current) d.classList.add('active');
+      else if (i + 1 < current) d.classList.add('done');
+    });
+    slideNumEl.textContent = `${current} / ${TOTAL}`;
+    prevBtn.disabled = current === 1;
+    nextBtn.disabled = current === TOTAL;
+    nextBtn.textContent = current === TOTAL ? '완료 ✓' : '다음 →';
+    if (current === 7) initQuiz();
+  }
+  function goTo(n) { current = Math.max(1, Math.min(TOTAL, n)); updateUI(); }
+  function next() { goTo(current + 1); }
+  function prev() { goTo(current - 1); }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') next();
+    if (e.key === 'ArrowLeft') prev();
+  });
+  function togNorm(el) {
+    el.parentElement.querySelectorAll('.norm-step').forEach(c => { if (c !== el) c.classList.remove('active'); });
+    el.classList.toggle('active');
+  }
+  function togHigh(el) {
+    el.parentElement.querySelectorAll('.higher-card').forEach(c => { if (c !== el) c.classList.remove('active'); });
+    el.classList.toggle('active');
+  }
+
+  const QUIZ = [
+    { type: '객관식', q: '"속성 A의 값을 알면 속성 B의 값이 유일하게 결정될 때"를 무엇이라 하는가?',
+      opts: ['부분 함수 종속', '함수적 종속성', '이행 함수 종속', '결정 종속'],
+      answer: 1, explain: '함수적 종속성(Functional Dependency)입니다. A→B 형태로 표기하며, 정규화의 기반이 됩니다.' },
+    { type: '객관식', q: '제1정규형(1NF)의 조건은?',
+      opts: ['부분 함수 종속이 없어야 한다', '이행 함수 종속이 없어야 한다', '모든 속성이 원자값(Atomic)이어야 한다', '결정자가 후보키여야 한다'],
+      answer: 2, explain: '1NF는 모든 속성이 더 이상 분해되지 않는 원자값을 가져야 합니다. 다중값 속성을 분리하는 단계입니다.' },
+    { type: '객관식', q: '"사번 → 부서코드 → 부서명"의 형태로 부서명이 사번에 간접적으로 종속되는 것을 무엇이라 하는가?',
+      opts: ['부분 함수 종속', '이행 함수 종속', '다치 종속', '조인 종속'],
+      answer: 1, explain: '이행 함수 종속(Transitive FD)입니다. 3NF에서 이를 제거하기 위해 부서 엔터티를 분리합니다.' },
+    { type: 'OX', q: '정규화를 많이 할수록 조회 성능은 항상 좋아진다.',
+      opts: ['O — 맞다', 'X — 틀리다'], answer: 1,
+      explain: '틀립니다. 정규화는 데이터 무결성을 높이지만 JOIN이 늘어나 조회 성능은 오히려 떨어집니다. 그래서 반정규화로 절충하기도 합니다.' },
+    { type: '객관식', q: 'BCNF의 조건으로 옳은 것은?',
+      opts: ['1NF + 부분 함수 종속 제거', '2NF + 이행 함수 종속 제거', '3NF + 모든 결정자가 후보키', '4NF + 다치 종속 제거'],
+      answer: 2, explain: 'BCNF(Boyce-Codd Normal Form)는 3NF의 강화된 형태로, 모든 결정자가 후보키여야 합니다.' }
+  ];
+  let quizState = { idx: 0, score: 0, answered: false };
+  function initQuiz() { quizState = { idx: 0, score: 0, answered: false }; renderQuiz(); }
+  function renderQuiz() {
+    if (quizState.idx >= QUIZ.length) return renderResult();
+    const q = QUIZ[quizState.idx];
+    document.getElementById('quizFill').style.width = (quizState.idx / QUIZ.length * 100) + '%';
+    document.getElementById('quizCounter').textContent = `${quizState.idx} / ${QUIZ.length}`;
+    document.getElementById('quizContainer').innerHTML = `<div class="quiz-card"><span class="quiz-q-type">${q.type} · Q${quizState.idx + 1}</span><div class="quiz-question">${q.q}</div><div class="quiz-options">${q.opts.map((opt, i) => `<button class="quiz-opt" onclick="answerQuiz(${i})"><span class="opt-letter">${String.fromCharCode(65 + i)}</span><span>${opt}</span></button>`).join('')}</div><div class="quiz-feedback" id="quizFeedback"></div></div>`;
+  }
+  function answerQuiz(i) {
+    if (quizState.answered) return;
+    quizState.answered = true;
+    const q = QUIZ[quizState.idx];
+    const correct = i === q.answer;
+    if (correct) quizState.score++;
+    document.querySelectorAll('.quiz-opt').forEach((btn, idx) => {
+      btn.disabled = true;
+      if (idx === q.answer) btn.classList.add('correct');
+      else if (idx === i) btn.classList.add('wrong');
+    });
+    const fb = document.getElementById('quizFeedback');
+    fb.className = 'quiz-feedback show ' + (correct ? 'correct' : 'wrong');
+    fb.innerHTML = `<strong>${correct ? '✓ 정답!' : '✗ 오답'}</strong> · ${q.explain}<div style="margin-top:10px;"><button class="nav-btn primary" onclick="nextQuiz()" style="padding:8px 18px; font-size:13px;">${quizState.idx + 1 === QUIZ.length ? '결과 보기' : '다음 문제 →'}</button></div>`;
+    document.getElementById('quizFill').style.width = ((quizState.idx + 1) / QUIZ.length * 100) + '%';
+    document.getElementById('quizCounter').textContent = `${quizState.idx + 1} / ${QUIZ.length}`;
+  }
+  function nextQuiz() { quizState.idx++; quizState.answered = false; renderQuiz(); }
+  function renderResult() {
+    const pct = Math.round(quizState.score / QUIZ.length * 100);
+    let msg = '훌륭해요! 정규화 개념을 완벽히 이해했어요.';
+    if (pct < 60) msg = '정규화는 헷갈리는 주제예요. 다시 한 번 복습해봅시다.';
+    else if (pct < 80) msg = '잘 했어요!';
+    document.getElementById('quizContainer').innerHTML = `<div class="quiz-card quiz-result"><div style="font-size:48px;">🎯</div><div class="quiz-result-score">${quizState.score} / ${QUIZ.length}</div><div class="quiz-result-label">${msg}</div><button class="quiz-result-btn" onclick="initQuiz()">↻ 다시 풀기</button> <button class="quiz-result-btn" style="background:var(--success); margin-left:8px;" onclick="goTo(8)">요약 보기 →</button></div>`;
+  }
+  updateUI();
+</script>
+</body>
+</html>

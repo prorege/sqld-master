@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>SQLD 1장 2절 — 엔터티 (인터랙티브)</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+  :root {
+    --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #dbeafe;
+    --accent: #ef4444; --accent-light: #fee2e2;
+    --warning: #f59e0b; --warning-light: #fef3c7;
+    --success: #10b981; --success-light: #d1fae5;
+    --purple: #8b5cf6; --purple-light: #ede9fe;
+    --text: #0f172a; --text-light: #64748b; --text-mute: #94a3b8;
+    --bg: #ffffff; --bg-alt: #f8fafc; --bg-dim: #f1f5f9;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--text);
+    background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 100%); overflow: hidden; line-height: 1.6; }
+  #app { height: 100vh; display: grid; grid-template-rows: 64px 1fr 76px; }
+  .top-bar { background: var(--bg); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 32px; gap: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .brand { font-weight: 800; font-size: 17px; color: var(--primary-dark); display: flex; align-items: center; gap: 10px; }
+  .brand-badge { background: var(--primary); color: white; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; }
+  .progress { flex: 1; display: flex; align-items: center; gap: 6px; justify-content: center; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all 0.3s; cursor: pointer; }
+  .dot.done { background: var(--primary-light); }
+  .dot.active { background: var(--primary); width: 24px; border-radius: 4px; }
+  .slide-num { color: var(--text-light); font-size: 13px; font-weight: 600; min-width: 60px; text-align: right; }
+  main { position: relative; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 32px 64px; overflow-y: auto; opacity: 0; transform: translateX(40px); pointer-events: none; transition: opacity 0.4s ease, transform 0.4s ease; }
+  .slide.active { opacity: 1; transform: translateX(0); pointer-events: auto; }
+  .slide-inner { max-width: 1200px; margin: 0 auto; }
+  .nav-bar { background: var(--bg); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+  .nav-btn { border: none; background: var(--bg-alt); color: var(--text); padding: 12px 22px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s; font-family: inherit; }
+  .nav-btn:hover:not(:disabled) { background: var(--primary-light); color: var(--primary-dark); }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .nav-btn.primary { background: var(--primary); color: white; }
+  .nav-btn.primary:hover:not(:disabled) { background: var(--primary-dark); }
+  .nav-hint { color: var(--text-mute); font-size: 12px; }
+  kbd { background: var(--bg-dim); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font-size: 11px; font-family: inherit; }
+
+  .slide-title { font-size: 32px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.5px; }
+  .slide-subtitle { font-size: 16px; color: var(--text-light); margin-bottom: 32px; font-weight: 500; }
+  .slide-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--primary-light); color: var(--primary-dark); padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; margin-bottom: 16px; }
+  .chip-red { background: var(--accent-light); color: var(--accent); }
+  .chip-amber { background: var(--warning-light); color: #b45309; }
+  .chip-green { background: var(--success-light); color: #047857; }
+  .chip-purple { background: var(--purple-light); color: #6d28d9; }
+
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: all 0.25s; }
+  .card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 12px 24px -8px rgba(37, 99, 235, 0.15); }
+
+  /* 표지 */
+  .cover { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; gap: 24px; }
+  .cover-badge { display: inline-flex; background: white; border: 2px solid var(--primary); color: var(--primary); padding: 10px 24px; border-radius: 40px; font-weight: 700; font-size: 15px; letter-spacing: 2px; }
+  .cover h1 { font-size: 72px; font-weight: 900; letter-spacing: -2px; background: linear-gradient(135deg, var(--primary-dark) 0%, var(--purple) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1.1; }
+  .cover-desc { font-size: 19px; color: var(--text-light); max-width: 600px; line-height: 1.7; }
+  .cover-cta { margin-top: 24px; background: var(--primary); color: white; border: none; padding: 16px 36px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.2s; box-shadow: 0 8px 24px -4px rgba(37, 99, 235, 0.4); font-family: inherit; }
+  .cover-cta:hover { background: var(--primary-dark); transform: translateY(-2px); }
+  .cover-stats { display: flex; gap: 48px; margin-top: 16px; }
+  .cover-stat-num { font-size: 32px; font-weight: 800; color: var(--primary); }
+  .cover-stat-label { font-size: 13px; color: var(--text-light); font-weight: 600; }
+
+  /* 학습 목표 */
+  .goals-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 24px; }
+  .goal-num { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: var(--primary); color: white; border-radius: 10px; font-weight: 800; margin-bottom: 14px; font-size: 16px; }
+  .goal-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .goal-desc { font-size: 14px; color: var(--text-light); line-height: 1.6; }
+  .goal-tag { display: inline-block; margin-top: 12px; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+
+  /* 정의 박스 */
+  .def-box { background: white; border: 1px solid var(--border); border-left: 4px solid var(--primary); padding: 24px; border-radius: 12px; margin-bottom: 24px; }
+  .def-label { font-size: 12px; font-weight: 700; color: var(--primary); letter-spacing: 2px; margin-bottom: 8px; }
+  .def-text { font-size: 19px; font-weight: 600; line-height: 1.7; }
+  .def-text mark { background: linear-gradient(180deg, transparent 60%, #fef08a 60%); padding: 0 2px; color: var(--text); }
+
+  /* 엔터티 예시 일러스트 */
+  .entity-illust { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 16px; }
+  .ent-box { background: white; border: 2px dashed var(--border); border-radius: 14px; padding: 20px; }
+  .ent-box h5 { font-size: 14px; color: var(--text-light); margin-bottom: 12px; }
+  .ent-rows { background: var(--bg-alt); border-radius: 8px; padding: 12px; font-family: monospace; font-size: 13px; line-height: 1.8; }
+  .ent-rows .ent-pk { color: var(--accent); font-weight: 800; }
+
+  /* 6가지 특징 그리드 */
+  .features-2x3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .feat-item { background: white; border: 2px solid var(--border); border-radius: 14px; padding: 18px; cursor: pointer; transition: all 0.25s; }
+  .feat-item:hover { transform: translateY(-3px); border-color: var(--primary); box-shadow: 0 12px 20px -8px rgba(37,99,235,0.15); }
+  .feat-num { display: inline-block; background: var(--primary-light); color: var(--primary-dark); padding: 3px 10px; border-radius: 6px; font-weight: 800; font-size: 12px; margin-bottom: 8px; }
+  .feat-name { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+  .feat-desc { font-size: 13px; color: var(--text-light); line-height: 1.5; }
+  .feat-detail { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+  .feat-item.open .feat-detail { max-height: 180px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+  .feat-example { background: var(--bg-alt); padding: 8px 12px; border-radius: 6px; font-size: 12px; margin-top: 6px; }
+  .feat-example b { color: var(--primary); }
+
+  /* 분류 카드 (유형/개념/사건) */
+  .classify-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .cls-card { background: white; border: 2px solid var(--border); border-radius: 16px; padding: 20px; cursor: pointer; transition: all 0.25s; position: relative; overflow: hidden; }
+  .cls-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--primary); }
+  .cls-card.c2::before { background: var(--warning); }
+  .cls-card.c3::before { background: var(--accent); }
+  .cls-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px -8px rgba(0,0,0,0.12); }
+  .cls-card.active { border-color: var(--primary); }
+  .cls-card.c2.active { border-color: var(--warning); }
+  .cls-card.c3.active { border-color: var(--accent); }
+  .cls-icon { font-size: 36px; margin-bottom: 8px; }
+  .cls-tag { font-size: 11px; font-weight: 700; color: var(--text-light); letter-spacing: 2px; margin-bottom: 4px; }
+  .cls-name { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+  .cls-en { font-size: 12px; color: var(--text-light); font-weight: 600; margin-bottom: 12px; }
+  .cls-body { font-size: 14px; line-height: 1.6; }
+  .cls-examples { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .cls-ex-tag { background: var(--bg-alt); padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+  .cls-card.c1 .cls-ex-tag { background: var(--primary-light); color: var(--primary-dark); }
+  .cls-card.c2 .cls-ex-tag { background: var(--warning-light); color: #b45309; }
+  .cls-card.c3 .cls-ex-tag { background: var(--accent-light); color: #991b1b; }
+
+  /* 명명 규칙 비교 */
+  .naming-rules { display: grid; gap: 12px; margin-bottom: 16px; }
+  .rule-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; align-items: stretch; background: white; border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; }
+  .rule-name { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .rule-good, .rule-bad { padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+  .rule-good { background: var(--success-light); color: #047857; }
+  .rule-good::before { content: '✓ '; }
+  .rule-bad { background: var(--accent-light); color: #991b1b; }
+  .rule-bad::before { content: '✗ '; }
+
+  .insight-strip { background: var(--bg-alt); border-radius: 12px; padding: 18px 24px; display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+  .insight-strip-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; }
+  .insight-strip-text { font-size: 15px; font-weight: 600; }
+  .insight-strip-text strong { color: var(--primary); }
+
+  /* 퀴즈 */
+  .quiz-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .quiz-progress-bar { flex: 1; height: 8px; background: var(--bg-dim); border-radius: 4px; overflow: hidden; }
+  .quiz-progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--purple)); border-radius: 4px; transition: width 0.4s; width: 0%; }
+  .quiz-counter { font-size: 13px; color: var(--text-light); font-weight: 700; }
+  .quiz-card { background: white; border: 2px solid var(--border); border-radius: 18px; padding: 32px; margin-bottom: 16px; }
+  .quiz-q-type { display: inline-block; background: var(--primary-light); color: var(--primary-dark); padding: 4px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; margin-bottom: 12px; }
+  .quiz-question { font-size: 20px; font-weight: 700; margin-bottom: 24px; line-height: 1.5; }
+  .quiz-options { display: grid; gap: 10px; }
+  .quiz-opt { background: var(--bg-alt); border: 2px solid var(--border); padding: 14px 18px; border-radius: 12px; cursor: pointer; transition: all 0.2s; font-size: 15px; font-weight: 500; font-family: inherit; text-align: left; display: flex; align-items: center; gap: 12px; }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-light); }
+  .opt-letter { width: 28px; height: 28px; background: white; border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+  .quiz-opt.correct { background: var(--success-light); border-color: var(--success); color: #047857; }
+  .quiz-opt.correct .opt-letter { background: var(--success); color: white; border-color: var(--success); }
+  .quiz-opt.wrong { background: var(--accent-light); border-color: var(--accent); color: #991b1b; }
+  .quiz-opt.wrong .opt-letter { background: var(--accent); color: white; border-color: var(--accent); }
+  .quiz-opt:disabled { cursor: default; }
+  .quiz-feedback { margin-top: 16px; padding: 14px 18px; border-radius: 10px; background: var(--bg-alt); font-size: 14px; line-height: 1.6; display: none; }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: var(--success-light); }
+  .quiz-feedback.wrong { background: var(--accent-light); }
+  .quiz-result { text-align: center; padding: 40px; }
+  .quiz-result-score { font-size: 80px; font-weight: 900; background: linear-gradient(135deg, var(--primary), var(--purple)); -webkit-background-clip: text; background-clip: text; color: transparent; margin: 16px 0; }
+  .quiz-result-label { font-size: 17px; color: var(--text-light); margin-bottom: 24px; }
+  .quiz-result-btn { background: var(--primary); color: white; border: none; padding: 12px 28px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 15px; }
+
+  /* 요약 */
+  .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px; }
+  .sum-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .sum-card-num { display: inline-block; background: var(--primary); color: white; width: 26px; height: 26px; text-align: center; line-height: 26px; border-radius: 8px; font-weight: 800; font-size: 13px; margin-bottom: 8px; }
+  .sum-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+  .sum-text { font-size: 13px; color: var(--text-light); line-height: 1.5; }
+  .next-up { background: linear-gradient(135deg, #1e40af 0%, #6d28d9 100%); color: white; padding: 28px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .next-up-label { font-size: 12px; opacity: 0.85; letter-spacing: 2px; margin-bottom: 4px; }
+  .next-up-title { font-size: 22px; font-weight: 800; }
+  .next-up-cta { background: white; color: var(--primary-dark); border: none; padding: 12px 24px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="top-bar">
+    <div class="brand"><span class="brand-badge">SQLD</span><span>1장 2절 · 엔터티 (Entity)</span></div>
+    <div class="progress" id="progress"></div>
+    <div class="slide-num" id="slideNum">1 / 9</div>
+  </header>
+
+  <main id="slides">
+    <!-- Slide 1: 표지 -->
+    <section class="slide active" data-slide="1">
+      <div class="slide-inner cover">
+        <div class="cover-badge">SQLD · 과목 1 · 1장 2절</div>
+        <h1>엔터티<br>(Entity)</h1>
+        <p class="cover-desc">데이터 모델링의 가장 기본이 되는 단위.<br>"무엇을 저장할 것인가?"의 그 '무엇'에 해당하는 개념입니다.</p>
+        <div class="cover-stats">
+          <div><div class="cover-stat-num">4</div><div class="cover-stat-label">핵심 개념</div></div>
+          <div><div class="cover-stat-num">5</div><div class="cover-stat-label">미니 퀴즈</div></div>
+          <div><div class="cover-stat-num">~10</div><div class="cover-stat-label">학습 시간(분)</div></div>
+        </div>
+        <button class="cover-cta" onclick="goTo(2)">학습 시작하기 →</button>
+      </div>
+    </section>
+
+    <!-- Slide 2: 학습 목표 -->
+    <section class="slide" data-slide="2">
+      <div class="slide-inner">
+        <div class="slide-chip">📚 학습 목표</div>
+        <h2 class="slide-title">이번 절에서 배울 4가지</h2>
+        <p class="slide-subtitle">엔터티의 모든 것을 다룹니다. SQLD에서 매년 2~3문제씩 나오는 영역이에요.</p>
+        <div class="goals-grid">
+          <div class="card"><div class="goal-num">1</div><div class="goal-title">엔터티란 무엇인가?</div><div class="goal-desc">정의와 6가지 특징 — 면접에서도 단골 질문</div><span class="goal-tag chip-green">난이도 하</span></div>
+          <div class="card"><div class="goal-num">2</div><div class="goal-title">유무형 분류</div><div class="goal-desc">유형 / 개념 / 사건 엔터티의 구분</div><span class="goal-tag chip-amber">난이도 중</span></div>
+          <div class="card"><div class="goal-num">3</div><div class="goal-title">발생시점 분류</div><div class="goal-desc">기본 / 중심 / 행위 엔터티 — 시험 빈출</div><span class="goal-tag chip-amber">난이도 중</span></div>
+          <div class="card"><div class="goal-num">4</div><div class="goal-title">명명 규칙</div><div class="goal-desc">엔터티 이름을 짓는 5가지 규칙</div><span class="goal-tag chip-green">난이도 하</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 3: 엔터티 정의 -->
+    <section class="slide" data-slide="3">
+      <div class="slide-inner">
+        <div class="slide-chip">① 엔터티란?</div>
+        <h2 class="slide-title">"업무에서 관리해야 할 데이터의 집합"</h2>
+        <p class="slide-subtitle">현실 세계의 사람·사물·개념·사건 중에서 업무가 다뤄야 할 것들을 모은 것.</p>
+        <div class="def-box">
+          <div class="def-label">📖 정 의</div>
+          <div class="def-text">엔터티(Entity)는 <mark>업무에서 관리되어야 하는 정보의 집합</mark>이며,<br>유사한 속성을 가진 <mark>인스턴스(Instance)들의 모임</mark>이다.</div>
+        </div>
+        <div class="entity-illust">
+          <div class="ent-box">
+            <h5>🏢 엔터티 (= 테이블)</h5>
+            <div style="background:var(--primary-light); padding:12px; border-radius:8px; text-align:center; font-weight:800; font-size:18px; color:var(--primary-dark);">고객</div>
+            <p style="font-size:13px; color:var(--text-light); margin-top:10px;">"고객"이라는 정보의 집합 자체</p>
+          </div>
+          <div class="ent-box">
+            <h5>👤 인스턴스 (= 행, Row)</h5>
+            <div class="ent-rows">
+              <div><span class="ent-pk">C001</span> · 홍길동 · 30세</div>
+              <div><span class="ent-pk">C002</span> · 김영희 · 28세</div>
+              <div><span class="ent-pk">C003</span> · 이철수 · 35세</div>
+            </div>
+            <p style="font-size:13px; color:var(--text-light); margin-top:10px;">엔터티 안의 개별 데이터 1건씩</p>
+          </div>
+        </div>
+        <div class="insight-strip">
+          <div class="insight-strip-icon">💡</div>
+          <div class="insight-strip-text"><strong>핵심</strong> · 엔터티는 인스턴스가 <strong>최소 2개 이상</strong> 있어야 합니다. 1개뿐인 건 엔터티가 아니에요!</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 4: 6가지 특징 -->
+    <section class="slide" data-slide="4">
+      <div class="slide-inner">
+        <div class="slide-chip">② 엔터티의 6가지 특징</div>
+        <h2 class="slide-title">엔터티가 되려면 6가지를 만족해야!</h2>
+        <p class="slide-subtitle">카드를 클릭하면 자세한 설명이 펼쳐집니다. 시험에 가장 자주 나오는 영역이에요.</p>
+        <div class="features-2x3">
+          <div class="feat-item" onclick="this.classList.toggle('open')">
+            <span class="feat-num">특징 1</span>
+            <div class="feat-name">업무에서 필요</div>
+            <div class="feat-desc">업무에 쓸모가 있어야 함</div>
+            <div class="feat-detail"><div class="feat-example">예: 쇼핑몰에서 "고객 혈액형"은 영업과 무관 → 엔터티 속성이 될 필요 X</div></div>
+          </div>
+          <div class="feat-item" onclick="this.classList.toggle('open')">
+            <span class="feat-num">특징 2</span>
+            <div class="feat-name">유일한 식별자</div>
+            <div class="feat-desc">식별 가능해야 함</div>
+            <div class="feat-detail"><div class="feat-example">예: 고객은 <b>고객번호</b>로 식별. 식별자 없으면 누구를 가리키는지 모름</div></div>
+          </div>
+          <div class="feat-item" onclick="this.classList.toggle('open')">
+            <span class="feat-num">특징 3</span>
+            <div class="feat-name">2개 이상의 인스턴스</div>
+            <div class="feat-desc">집합이어야 함</div>
+            <div class="feat-detail"><div class="feat-example">예: "사장"이 1명뿐이라 인스턴스가 1개면 엔터티가 아니라 <b>상수</b>로 처리</div></div>
+          </div>
+          <div class="feat-item" onclick="this.classList.toggle('open')">
+            <span class="feat-num">특징 4</span>
+            <div class="feat-name">업무 프로세스가 이용</div>
+            <div class="feat-desc">어딘가에서 쓰여야 함</div>
+            <div class="feat-detail"><div class="feat-example">예: 만든 엔터티를 아무 업무도 이용하지 않으면 <b>잘못 설계된 엔터티</b></div></div>
+          </div>
+          <div class="feat-item" onclick="this.classList.toggle('open')">
+            <span class="feat-num">특징 5</span>
+            <div class="feat-name">속성을 가짐</div>
+            <div class="feat-desc">2개 이상의 속성 필수</div>
+            <div class="feat-detail"><div class="feat-example">예: "고객" → 고객번호 + 이름 + ... 식별자 외에도 의미있는 속성이 있어야</div></div>
+          </div>
+          <div class="feat-item" onclick="this.classList.toggle('open')">
+            <span class="feat-num">특징 6</span>
+            <div class="feat-name">다른 엔터티와 관계</div>
+            <div class="feat-desc">최소 1개 이상의 관계</div>
+            <div class="feat-detail"><div class="feat-example">예: "고객" ↔ "주문" 관계. 단, 코드성 엔터티는 관계가 없을 수도 있음 (예외)</div></div>
+          </div>
+        </div>
+        <div class="insight-strip">
+          <div class="insight-strip-icon">★</div>
+          <div class="insight-strip-text"><strong>암기법</strong> · "필·식·인·이·속·관" — <strong>필</strong>요·<strong>식</strong>별·<strong>인</strong>스턴스·<strong>이</strong>용·<strong>속</strong>성·<strong>관</strong>계</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 5: 유무형 분류 -->
+    <section class="slide" data-slide="5">
+      <div class="slide-inner">
+        <div class="slide-chip chip-amber">③ 유무형에 따른 분류</div>
+        <h2 class="slide-title">유형 / 개념 / 사건 엔터티</h2>
+        <p class="slide-subtitle">카드를 클릭하면 예시와 설명이 활성화됩니다.</p>
+        <div class="classify-grid">
+          <div class="cls-card c1" onclick="togCls(this)">
+            <div class="cls-icon">📦</div>
+            <div class="cls-tag">TANGIBLE</div>
+            <div class="cls-name">유형 엔터티</div>
+            <div class="cls-en">물리적인 형태가 있음</div>
+            <div class="cls-body">만질 수 있고, 눈에 보이며, 지속적으로 존재하는 것.</div>
+            <div class="cls-examples">
+              <span class="cls-ex-tag">고객</span><span class="cls-ex-tag">사원</span><span class="cls-ex-tag">상품</span><span class="cls-ex-tag">건물</span>
+            </div>
+          </div>
+          <div class="cls-card c2" onclick="togCls(this)">
+            <div class="cls-icon">💭</div>
+            <div class="cls-tag">CONCEPTUAL</div>
+            <div class="cls-name">개념 엔터티</div>
+            <div class="cls-en">개념적으로 존재</div>
+            <div class="cls-body">물리 형태는 없지만 업무 관리를 위해 정의한 개념적 정보.</div>
+            <div class="cls-examples">
+              <span class="cls-ex-tag">부서</span><span class="cls-ex-tag">조직</span><span class="cls-ex-tag">상품분류</span><span class="cls-ex-tag">학과</span>
+            </div>
+          </div>
+          <div class="cls-card c3" onclick="togCls(this)">
+            <div class="cls-icon">⚡</div>
+            <div class="cls-tag">EVENT</div>
+            <div class="cls-name">사건 엔터티</div>
+            <div class="cls-en">업무 수행 중 발생</div>
+            <div class="cls-body">업무가 진행되면서 생성되는 정보. 빈도 多, 분석 대상이 자주 됨.</div>
+            <div class="cls-examples">
+              <span class="cls-ex-tag">주문</span><span class="cls-ex-tag">청구</span><span class="cls-ex-tag">결제</span><span class="cls-ex-tag">접수</span>
+            </div>
+          </div>
+        </div>
+        <div class="insight-strip">
+          <div class="insight-strip-icon">💡</div>
+          <div class="insight-strip-text"><strong>구분 팁</strong> · 만질 수 있나? <strong>유형</strong> / 개념적인가? <strong>개념</strong> / 업무가 발생시키나? <strong>사건</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 6: 발생시점 분류 -->
+    <section class="slide" data-slide="6">
+      <div class="slide-inner">
+        <div class="slide-chip chip-red">④ 발생시점에 따른 분류 · ★ 시험 빈출</div>
+        <h2 class="slide-title">기본 / 중심 / 행위 엔터티</h2>
+        <p class="slide-subtitle">언제, 어떤 순서로 발생하느냐로 구분합니다. 매년 출제!</p>
+        <div class="classify-grid">
+          <div class="cls-card c1" onclick="togCls(this)">
+            <div class="cls-icon">🌱</div>
+            <div class="cls-tag">KEY</div>
+            <div class="cls-name">기본 엔터티</div>
+            <div class="cls-en">원래부터 존재</div>
+            <div class="cls-body">업무 시작 전부터 존재. <strong>다른 엔터티의 부모</strong> 역할. 식별자가 자체적으로 생성됨.</div>
+            <div class="cls-examples">
+              <span class="cls-ex-tag">사원</span><span class="cls-ex-tag">부서</span><span class="cls-ex-tag">고객</span><span class="cls-ex-tag">상품</span>
+            </div>
+          </div>
+          <div class="cls-card c2" onclick="togCls(this)">
+            <div class="cls-icon">🌿</div>
+            <div class="cls-tag">MAIN</div>
+            <div class="cls-name">중심 엔터티</div>
+            <div class="cls-en">기본에서 발생</div>
+            <div class="cls-body">기본 엔터티로부터 발생. <strong>업무의 중심</strong>. 다른 엔터티와 관계를 가지며 행위 엔터티를 만들어냄.</div>
+            <div class="cls-examples">
+              <span class="cls-ex-tag">계좌</span><span class="cls-ex-tag">주문</span><span class="cls-ex-tag">청구</span><span class="cls-ex-tag">매출</span>
+            </div>
+          </div>
+          <div class="cls-card c3" onclick="togCls(this)">
+            <div class="cls-icon">🌳</div>
+            <div class="cls-tag">ACTION</div>
+            <div class="cls-name">행위 엔터티</div>
+            <div class="cls-en">관계에서 발생</div>
+            <div class="cls-body">2개 이상의 엔터티 간 행위로부터 발생. <strong>이력 정보·상세 정보</strong>가 많음. 시간이 지나면 데이터 폭증.</div>
+            <div class="cls-examples">
+              <span class="cls-ex-tag">주문내역</span><span class="cls-ex-tag">접속이력</span><span class="cls-ex-tag">변경이력</span>
+            </div>
+          </div>
+        </div>
+        <div class="insight-strip">
+          <div class="insight-strip-icon">📌</div>
+          <div class="insight-strip-text"><strong>흐름 정리</strong> · 기본(사원) → 중심(주문) → 행위(주문상세) — 점점 발생량이 많아짐</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 7: 명명 규칙 -->
+    <section class="slide" data-slide="7">
+      <div class="slide-inner">
+        <div class="slide-chip chip-green">⑤ 엔터티 명명 규칙</div>
+        <h2 class="slide-title">이름 짓기 5가지 규칙</h2>
+        <p class="slide-subtitle">좋은 예 / 나쁜 예를 비교하면 외우기 쉬워요.</p>
+        <div class="naming-rules">
+          <div class="rule-row">
+            <div class="rule-name">① 현업 사용 용어</div>
+            <div class="rule-good">고객, 주문, 사원</div>
+            <div class="rule-bad">CST(컬럼명), USER</div>
+          </div>
+          <div class="rule-row">
+            <div class="rule-name">② 약어 사용 X</div>
+            <div class="rule-good">고객주문이력</div>
+            <div class="rule-bad">CST_ODR_HST</div>
+          </div>
+          <div class="rule-row">
+            <div class="rule-name">③ 단수명사</div>
+            <div class="rule-good">고객, 주문</div>
+            <div class="rule-bad">고객들, 주문들</div>
+          </div>
+          <div class="rule-row">
+            <div class="rule-name">④ 엔터티명 유일성</div>
+            <div class="rule-good">한 모델 내 고객은 하나만</div>
+            <div class="rule-bad">고객 + 고객정보 + 고객마스터</div>
+          </div>
+          <div class="rule-row">
+            <div class="rule-name">⑤ 생성 의미대로</div>
+            <div class="rule-good">의미를 정확히 반영한 이름</div>
+            <div class="rule-bad">의미가 모호한 임의 이름</div>
+          </div>
+        </div>
+        <div class="insight-strip">
+          <div class="insight-strip-icon">!</div>
+          <div class="insight-strip-text"><strong>실무 팁</strong> · 이름이 좋으면 ERD를 다른 사람도 쉽게 이해할 수 있어요. <strong>"이름 짓기 = 모델링의 절반"</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 8: 미니 퀴즈 -->
+    <section class="slide" data-slide="8">
+      <div class="slide-inner" id="quizArea">
+        <div class="slide-chip chip-purple">🎯 미니 퀴즈</div>
+        <h2 class="slide-title">배운 내용 확인하기</h2>
+        <p class="slide-subtitle">5문제로 핵심을 점검합니다.</p>
+        <div class="quiz-progress">
+          <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quizFill"></div></div>
+          <div class="quiz-counter" id="quizCounter">0 / 5</div>
+        </div>
+        <div id="quizContainer"></div>
+      </div>
+    </section>
+
+    <!-- Slide 9: 요약 -->
+    <section class="slide" data-slide="9">
+      <div class="slide-inner">
+        <div class="slide-chip chip-green">🎉 완료</div>
+        <h2 class="slide-title">한 줄 요약</h2>
+        <p class="slide-subtitle">엔터티의 모든 것, 4줄로 정리.</p>
+        <div class="summary-grid">
+          <div class="sum-card"><div class="sum-card-num">1</div><div class="sum-title">엔터티의 정의</div><div class="sum-text">업무에서 관리하는 정보의 집합. 인스턴스가 2개 이상.</div></div>
+          <div class="sum-card"><div class="sum-card-num">2</div><div class="sum-title">6가지 특징</div><div class="sum-text">필·식·인·이·속·관 — 필요/식별/인스턴스/이용/속성/관계</div></div>
+          <div class="sum-card"><div class="sum-card-num">3</div><div class="sum-title">유무형 분류</div><div class="sum-text">유형(고객) · 개념(부서) · 사건(주문)</div></div>
+          <div class="sum-card"><div class="sum-card-num">4</div><div class="sum-title">발생시점 분류</div><div class="sum-text">기본(사원) → 중심(주문) → 행위(주문상세)</div></div>
+        </div>
+        <div class="next-up">
+          <div><div class="next-up-label">NEXT UP</div><div class="next-up-title">1장 3절 · 속성 (Attribute)</div></div>
+          <button class="next-up-cta">다음 절 시작 →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="nav-bar">
+    <button class="nav-btn" id="prevBtn" onclick="prev()">← 이전</button>
+    <span class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 키로도 이동 가능</span>
+    <button class="nav-btn primary" id="nextBtn" onclick="next()">다음 →</button>
+  </footer>
+</div>
+
+<script>
+  const TOTAL = 9;
+  let current = 1;
+  const slides = document.querySelectorAll('.slide');
+  const progressEl = document.getElementById('progress');
+  const slideNumEl = document.getElementById('slideNum');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  for (let i = 1; i <= TOTAL; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot'; dot.dataset.target = i;
+    dot.addEventListener('click', () => goTo(i));
+    progressEl.appendChild(dot);
+  }
+
+  function updateUI() {
+    slides.forEach(s => s.classList.toggle('active', parseInt(s.dataset.slide) === current));
+    progressEl.querySelectorAll('.dot').forEach((d, i) => {
+      d.classList.remove('active', 'done');
+      if (i + 1 === current) d.classList.add('active');
+      else if (i + 1 < current) d.classList.add('done');
+    });
+    slideNumEl.textContent = `${current} / ${TOTAL}`;
+    prevBtn.disabled = current === 1;
+    nextBtn.disabled = current === TOTAL;
+    nextBtn.textContent = current === TOTAL ? '완료 ✓' : '다음 →';
+    if (current === 8) initQuiz();
+  }
+  function goTo(n) { current = Math.max(1, Math.min(TOTAL, n)); updateUI(); }
+  function next() { goTo(current + 1); }
+  function prev() { goTo(current - 1); }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') next();
+    if (e.key === 'ArrowLeft') prev();
+  });
+
+  function togCls(el) {
+    el.parentElement.querySelectorAll('.cls-card').forEach(c => {
+      if (c !== el) c.classList.remove('active');
+    });
+    el.classList.toggle('active');
+  }
+
+  const QUIZ = [
+    { type: 'OX', q: '엔터티는 인스턴스가 단 1개만 있어도 엔터티가 될 수 있다.',
+      opts: ['O — 가능하다', 'X — 불가능하다'], answer: 1,
+      explain: '엔터티는 반드시 인스턴스가 2개 이상이어야 합니다. 1개뿐이라면 엔터티가 아니라 상수로 처리해야 합니다.' },
+    { type: '객관식', q: '엔터티의 6가지 특징에 <strong>해당하지 않는</strong> 것은?',
+      opts: ['업무에서 필요로 함', '유일한 식별자가 있음', '2개 이상의 속성을 가짐', '반드시 물리적 형태가 있어야 함'],
+      answer: 3, explain: '엔터티는 유형(물리), 개념, 사건 모두 가능합니다. 물리적 형태가 반드시 있어야 하는 건 아니에요.' },
+    { type: '객관식', q: '다음 중 "사건 엔터티"에 해당하는 것은?',
+      opts: ['고객', '부서', '주문', '상품'], answer: 2,
+      explain: '주문, 청구, 결제, 접수 등 업무 수행 중에 발생하는 정보가 사건 엔터티입니다.' },
+    { type: '객관식', q: '발생시점에 따른 분류에서 "행위 엔터티"의 특징으로 옳은 것은?',
+      opts: ['업무 시작 전부터 존재', '기본 엔터티로부터 발생', '2개 이상 엔터티 간 관계에서 발생', '식별자가 자체적으로 생성됨'],
+      answer: 2, explain: '행위 엔터티는 2개 이상의 엔터티 간 행위(관계)에서 발생합니다. 예: 주문내역, 접속이력' },
+    { type: 'OX', q: '엔터티명은 단수 명사로 짓는 것이 원칙이다.',
+      opts: ['O — 맞다', 'X — 틀리다'], answer: 0,
+      explain: '맞습니다. "고객들"이 아니라 "고객"처럼 단수 명사로 짓는 것이 명명 규칙 중 하나입니다.' }
+  ];
+
+  let quizState = { idx: 0, score: 0, answered: false };
+  function initQuiz() { quizState = { idx: 0, score: 0, answered: false }; renderQuiz(); }
+  function renderQuiz() {
+    if (quizState.idx >= QUIZ.length) return renderResult();
+    const q = QUIZ[quizState.idx];
+    document.getElementById('quizFill').style.width = (quizState.idx / QUIZ.length * 100) + '%';
+    document.getElementById('quizCounter').textContent = `${quizState.idx} / ${QUIZ.length}`;
+    document.getElementById('quizContainer').innerHTML = `
+      <div class="quiz-card">
+        <span class="quiz-q-type">${q.type} · Q${quizState.idx + 1}</span>
+        <div class="quiz-question">${q.q}</div>
+        <div class="quiz-options">
+          ${q.opts.map((opt, i) => `<button class="quiz-opt" data-i="${i}" onclick="answerQuiz(${i})">
+            <span class="opt-letter">${String.fromCharCode(65 + i)}</span><span>${opt}</span></button>`).join('')}
+        </div>
+        <div class="quiz-feedback" id="quizFeedback"></div>
+      </div>`;
+  }
+  function answerQuiz(i) {
+    if (quizState.answered) return;
+    quizState.answered = true;
+    const q = QUIZ[quizState.idx];
+    const correct = i === q.answer;
+    if (correct) quizState.score++;
+    document.querySelectorAll('.quiz-opt').forEach((btn, idx) => {
+      btn.disabled = true;
+      if (idx === q.answer) btn.classList.add('correct');
+      else if (idx === i) btn.classList.add('wrong');
+    });
+    const fb = document.getElementById('quizFeedback');
+    fb.className = 'quiz-feedback show ' + (correct ? 'correct' : 'wrong');
+    fb.innerHTML = `<strong>${correct ? '✓ 정답!' : '✗ 오답'}</strong> · ${q.explain}
+      <div style="margin-top:10px;"><button class="nav-btn primary" onclick="nextQuiz()" style="padding:8px 18px; font-size:13px;">
+        ${quizState.idx + 1 === QUIZ.length ? '결과 보기' : '다음 문제 →'}</button></div>`;
+    document.getElementById('quizFill').style.width = ((quizState.idx + 1) / QUIZ.length * 100) + '%';
+    document.getElementById('quizCounter').textContent = `${quizState.idx + 1} / ${QUIZ.length}`;
+  }
+  function nextQuiz() { quizState.idx++; quizState.answered = false; renderQuiz(); }
+  function renderResult() {
+    const pct = Math.round(quizState.score / QUIZ.length * 100);
+    let msg = '훌륭해요! 엔터티 개념을 완벽히 이해했어요.';
+    if (pct < 60) msg = '조금 더 복습이 필요해요. 슬라이드를 다시 봐주세요.';
+    else if (pct < 80) msg = '잘 했어요! 약간만 더 다지면 완벽합니다.';
+    document.getElementById('quizContainer').innerHTML = `
+      <div class="quiz-card quiz-result">
+        <div style="font-size:48px;">🎯</div>
+        <div class="quiz-result-score">${quizState.score} / ${QUIZ.length}</div>
+        <div class="quiz-result-label">${msg}</div>
+        <button class="quiz-result-btn" onclick="initQuiz()">↻ 다시 풀기</button>
+        <button class="quiz-result-btn" style="background:var(--success); margin-left:8px;" onclick="goTo(9)">요약 보기 →</button>
+      </div>`;
+  }
+  updateUI();
+</script>
+</body>
+</html>

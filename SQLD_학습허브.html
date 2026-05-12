@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>SQLD 학습 허브 — 전체 절 인덱스</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+  :root {
+    --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #dbeafe;
+    --accent: #ef4444; --accent-light: #fee2e2;
+    --warning: #f59e0b; --warning-light: #fef3c7;
+    --success: #10b981; --success-light: #d1fae5;
+    --purple: #8b5cf6; --purple-light: #ede9fe;
+    --text: #0f172a; --text-light: #64748b; --text-mute: #94a3b8;
+    --bg: #ffffff; --bg-alt: #f8fafc; --bg-dim: #f1f5f9;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Pretendard', system-ui, sans-serif;
+    color: var(--text);
+    background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 50%, #fef3c7 100%);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+  .container { max-width: 1280px; margin: 0 auto; padding: 40px 32px 80px; }
+
+  .hero {
+    background: linear-gradient(135deg, #1e3a8a 0%, #6d28d9 50%, #be185d 100%);
+    color: white;
+    border-radius: 24px;
+    padding: 56px 48px;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.15), transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255,255,255,0.1), transparent 50%);
+    pointer-events: none;
+  }
+  .hero-content { position: relative; z-index: 1; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.15); backdrop-filter: blur(10px);
+    padding: 8px 16px; border-radius: 20px;
+    font-size: 13px; font-weight: 700; letter-spacing: 2px; margin-bottom: 20px;
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+  .hero h1 { font-size: 56px; font-weight: 900; letter-spacing: -2px; line-height: 1.1; margin-bottom: 16px; }
+  .hero p { font-size: 18px; color: rgba(255,255,255,0.85); max-width: 600px; margin-bottom: 28px; }
+  .hero-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; max-width: 720px; }
+  .hero-stat {
+    background: rgba(255,255,255,0.1); backdrop-filter: blur(10px);
+    padding: 18px 20px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18);
+  }
+  .hero-stat-num { font-size: 32px; font-weight: 900; }
+  .hero-stat-label { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+
+  /* CTA - 통합 학습 페이지로 이동 */
+  .hero-cta {
+    display: inline-block; margin-top: 24px;
+    background: white; color: #6d28d9;
+    padding: 14px 28px; border-radius: 12px;
+    font-size: 15px; font-weight: 800; text-decoration: none;
+    transition: all 0.25s;
+    box-shadow: 0 8px 24px -4px rgba(0,0,0,0.2);
+  }
+  .hero-cta:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -4px rgba(0,0,0,0.25); }
+
+  .progress-section {
+    background: white; border-radius: 16px; padding: 24px 28px;
+    margin-bottom: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    display: flex; align-items: center; gap: 24px;
+  }
+  .progress-icon {
+    width: 56px; height: 56px; border-radius: 14px;
+    background: var(--primary-light); color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; flex-shrink: 0;
+  }
+  .progress-info { flex: 1; }
+  .progress-label { font-size: 13px; color: var(--text-light); font-weight: 700; letter-spacing: 2px; margin-bottom: 4px; }
+  .progress-title { font-size: 18px; font-weight: 800; }
+  .progress-bar-wrap { margin-top: 10px; }
+  .progress-bar { height: 10px; background: var(--bg-dim); border-radius: 5px; overflow: hidden; }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--purple));
+    border-radius: 5px; transition: width 0.6s ease;
+  }
+  .progress-percent { font-size: 24px; font-weight: 800; color: var(--primary); min-width: 80px; text-align: right; }
+  .reset-btn {
+    background: var(--bg-alt); border: 1px solid var(--border); color: var(--text-light);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; font-family: inherit; transition: all 0.2s;
+  }
+  .reset-btn:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+
+  .subject { margin-bottom: 40px; }
+  .subject-head {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 20px; padding-bottom: 16px;
+    border-bottom: 2px solid var(--border);
+  }
+  .subject-num { background: var(--primary); color: white; padding: 6px 14px; border-radius: 10px; font-weight: 800; font-size: 14px; letter-spacing: 2px; }
+  .subject-title { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  .subject-meta { margin-left: auto; font-size: 13px; color: var(--text-light); font-weight: 600; }
+
+  .chapter-label {
+    font-size: 15px; font-weight: 800; color: var(--primary-dark);
+    margin: 24px 0 14px; padding-left: 12px;
+    border-left: 4px solid var(--primary);
+  }
+  .chapter-label small { font-weight: 600; color: var(--text-light); font-size: 13px; margin-left: 8px; }
+
+  .sections-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .section-card {
+    background: white; border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px; text-decoration: none; color: inherit;
+    transition: all 0.25s; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; gap: 10px; cursor: pointer;
+  }
+  .section-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px -8px rgba(37,99,235,0.18);
+    border-color: var(--primary);
+  }
+  .section-card.completed {
+    background: linear-gradient(135deg, white 0%, var(--success-light) 200%);
+    border-color: var(--success);
+  }
+  .section-num {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--primary); font-weight: 800; font-size: 13px; letter-spacing: 1px;
+  }
+  .section-completed-check {
+    position: absolute; top: 16px; right: 16px;
+    background: var(--success); color: white;
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px;
+  }
+  .section-name { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+  .section-desc { font-size: 13px; color: var(--text-light); line-height: 1.6; flex: 1; }
+  .section-meta { display: flex; gap: 8px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+  .difficulty { padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .diff-easy { background: var(--success-light); color: #047857; }
+  .diff-mid { background: var(--warning-light); color: #b45309; }
+  .diff-hard { background: var(--accent-light); color: #991b1b; }
+  .slides-count { color: var(--text-mute); font-size: 11px; font-weight: 700; }
+
+  .footer {
+    text-align: center; margin-top: 60px; padding: 32px;
+    color: var(--text-light); font-size: 13px;
+  }
+  .footer strong { color: var(--text); }
+
+  @media (max-width: 720px) {
+    .hero { padding: 36px 28px; }
+    .hero h1 { font-size: 38px; }
+    .hero-stats { grid-template-columns: repeat(2, 1fr); }
+    .container { padding: 24px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="hero">
+    <div class="hero-content">
+      <div class="hero-badge">📚 SQLD 합격 마스터 시리즈 · 전 과목 완성</div>
+      <h1>SQL 개발자<br>합격 학습 허브</h1>
+      <p>인터랙티브 슬라이드로 배우는 SQLD 자격검정 핵심.<br>총 29절을 차례로 학습하고 미니 퀴즈로 실력을 확인하세요.</p>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="hero-stat-num">2</div><div class="hero-stat-label">과목</div></div>
+        <div class="hero-stat"><div class="hero-stat-num">29</div><div class="hero-stat-label">완성 절</div></div>
+        <div class="hero-stat"><div class="hero-stat-num">145+</div><div class="hero-stat-label">미니 퀴즈</div></div>
+        <div class="hero-stat"><div class="hero-stat-num">~6시간</div><div class="hero-stat-label">예상 학습</div></div>
+      </div>
+      <a class="hero-cta" href="SQLD_통합학습.html">🚀 통합 학습 페이지로 →</a>
+    </div>
+  </header>
+
+  <section class="progress-section">
+    <div class="progress-icon">📊</div>
+    <div class="progress-info">
+      <div class="progress-label">학습 진행률</div>
+      <div class="progress-title" id="progressTitle">0 / 29 절 완료</div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="progress-percent" id="progressPercent">0%</div>
+    <button class="reset-btn" onclick="resetProgress()">↻ 초기화</button>
+  </section>
+
+  <!-- 과목 1 -->
+  <section class="subject">
+    <div class="subject-head">
+      <span class="subject-num">과목 1</span>
+      <h2 class="subject-title">데이터 모델링의 이해</h2>
+      <span class="subject-meta">10문항 · 11개 절</span>
+    </div>
+
+    <div class="chapter-label">1장. 데이터 모델링의 이해 <small>· 5개 절</small></div>
+    <div class="sections-grid">
+      <a class="section-card" data-id="1-1-1" href="SQLD_1장1절_인터랙티브.html"><span class="section-num">1장 · 1절</span><div class="section-name">데이터 모델의 이해</div><div class="section-desc">모델링 정의·3관점·3단계·ANSI-SPARC·ERD 표기법</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">11 슬라이드</span></div></a>
+      <a class="section-card" data-id="1-1-2" href="SQLD_1장2절_엔터티_인터랙티브.html"><span class="section-num">1장 · 2절</span><div class="section-name">엔터티 (Entity)</div><div class="section-desc">정의·6가지 특징·유형/개념/사건·기본/중심/행위</div><div class="section-meta"><span class="difficulty diff-easy">난이도 하</span><span class="slides-count">9 슬라이드</span></div></a>
+      <a class="section-card" data-id="1-1-3" href="SQLD_1장3절_속성_인터랙티브.html"><span class="section-num">1장 · 3절</span><div class="section-name">속성 (Attribute)</div><div class="section-desc">기본/설계/파생·PK/FK/일반·도메인·명명규칙</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">8 슬라이드</span></div></a>
+      <a class="section-card" data-id="1-1-4" href="SQLD_1장4절_관계_인터랙티브.html"><span class="section-num">1장 · 4절</span><div class="section-name">관계 (Relationship)</div><div class="section-desc">페어링·존재/행위·1:1/1:M/M:N·선택사양</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">8 슬라이드</span></div></a>
+      <a class="section-card" data-id="1-1-5" href="SQLD_1장5절_식별자_인터랙티브.html"><span class="section-num">1장 · 5절</span><div class="section-name">식별자 (Identifier)</div><div class="section-desc">유·최·불·존·4가지 분류·식별자/비식별자 관계</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">8 슬라이드</span></div></a>
+    </div>
+
+    <div class="chapter-label">2장. 데이터 모델과 SQL <small>· 6개 절</small></div>
+    <div class="sections-grid">
+      <a class="section-card" data-id="1-2-1" href="SQLD_2장1절_정규화_인터랙티브.html"><span class="section-num">2장 · 1절</span><div class="section-name">정규화 (Normalization)</div><div class="section-desc">함수적 종속·1NF/2NF/3NF·BCNF/4NF/5NF·성능</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">8 슬라이드</span></div></a>
+      <a class="section-card" data-id="1-2-2" href="SQLD_2장2절_반정규화_인터랙티브.html"><span class="section-num">2장 · 2절</span><div class="section-name">반정규화</div><div class="section-desc">절차·대안검토·테이블/컬럼/관계 반정규화</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">7 슬라이드</span></div></a>
+      <a class="section-card" data-id="1-2-3" href="SQLD_2장3절_대용량성능_인터랙티브.html"><span class="section-num">2장 · 3절</span><div class="section-name">대용량 데이터 성능</div><div class="section-desc">로우체이닝·로우마이그레이션·파티셔닝 4종</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">7 슬라이드</span></div></a>
+      <a class="section-card" data-id="1-2-4" href="SQLD_2장4절_DB구조성능_인터랙티브.html"><span class="section-num">2장 · 4절</span><div class="section-name">DB 구조와 성능</div><div class="section-desc">슈퍼/서브타입 변환 3종·PK/FK 설계 원칙</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">6 슬라이드</span></div></a>
+      <a class="section-card" data-id="1-2-5" href="SQLD_2장5절_분산DB_인터랙티브.html"><span class="section-num">2장 · 5절</span><div class="section-name">분산 데이터베이스</div><div class="section-desc">6가지 투명성·분산 설계 4가지 방식</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">7 슬라이드</span></div></a>
+      <a class="section-card" data-id="1-2-6" href="SQLD_2장6절_NULL식별자_인터랙티브.html"><span class="section-num">2장 · 6절</span><div class="section-name">NULL과 식별자</div><div class="section-desc">NULL 연산/비교/집계·식별자 장단점 정리</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">7 슬라이드</span></div></a>
+    </div>
+  </section>
+
+  <!-- 과목 2 -->
+  <section class="subject">
+    <div class="subject-head">
+      <span class="subject-num" style="background:var(--purple);">과목 2</span>
+      <h2 class="subject-title">SQL 기본 및 활용</h2>
+      <span class="subject-meta">40문항 · 18개 절</span>
+    </div>
+
+    <div class="chapter-label" style="border-color:var(--purple); color:#6d28d9;">1장. SQL 기본 <small>· 7개 절</small></div>
+    <div class="sections-grid">
+      <a class="section-card" data-id="2-1-1" href="SQLD_과목2_1장1절_관계형DB_인터랙티브.html"><span class="section-num">1장 · 1절</span><div class="section-name">관계형 DB 개요</div><div class="section-desc">DB/RDBMS/SQL · TABLE · DDL/DML/DCL/TCL · ACID</div><div class="section-meta"><span class="difficulty diff-easy">난이도 하</span><span class="slides-count">8 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-1-2" href="SQLD_과목2_1장2절_SELECT_인터랙티브.html"><span class="section-num">1장 · 2절</span><div class="section-name">SELECT 문</div><div class="section-desc">기본 구문 · ALIAS · DISTINCT · 연산자 · DUAL</div><div class="section-meta"><span class="difficulty diff-easy">난이도 하</span><span class="slides-count">7 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-1-3" href="SQLD_과목2_1장3절_함수_인터랙티브.html"><span class="section-num">1장 · 3절</span><div class="section-name">함수 (Function)</div><div class="section-desc">문자/숫자/날짜/변환/NULL/CASE · 집계함수</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">9 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-1-4" href="SQLD_과목2_1장4절_WHERE_인터랙티브.html"><span class="section-num">1장 · 4절</span><div class="section-name">WHERE 절</div><div class="section-desc">비교·SQL·논리 연산자 · NULL 비교의 함정</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">7 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-1-5" href="SQLD_과목2_1장5절_GROUPBY_인터랙티브.html"><span class="section-num">1장 · 5절</span><div class="section-name">GROUP BY / HAVING</div><div class="section-desc">그룹화 · 집계 · WHERE vs HAVING</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">6 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-1-6" href="SQLD_과목2_1장6절_ORDERBY_인터랙티브.html"><span class="section-num">1장 · 6절</span><div class="section-name">ORDER BY 절</div><div class="section-desc">ASC/DESC · NULL 정렬 · SELECT 실행 순서</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">6 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-1-7" href="SQLD_과목2_1장7절_JOIN_인터랙티브.html"><span class="section-num">1장 · 7절</span><div class="section-name">JOIN (기본)</div><div class="section-desc">EQUI · Non-EQUI · 3개 이상 테이블 JOIN</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">7 슬라이드</span></div></a>
+    </div>
+
+    <div class="chapter-label" style="border-color:var(--purple); color:#6d28d9;">2장. SQL 활용 <small>· 7개 절</small></div>
+    <div class="sections-grid">
+      <a class="section-card" data-id="2-2-1" href="SQLD_과목2_2장1절_표준조인_인터랙티브.html"><span class="section-num">2장 · 1절</span><div class="section-name">표준 조인</div><div class="section-desc">INNER · OUTER · CROSS · NATURAL · USING/ON</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">8 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-2-2" href="SQLD_과목2_2장2절_집합연산자_인터랙티브.html"><span class="section-num">2장 · 2절</span><div class="section-name">집합 연산자</div><div class="section-desc">UNION · UNION ALL · INTERSECT · MINUS</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">6 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-2-3" href="SQLD_과목2_2장3절_계층형질의_인터랙티브.html"><span class="section-num">2장 · 3절</span><div class="section-name">계층형 질의 / 셀프 조인</div><div class="section-desc">CONNECT BY · 재귀 WITH · 셀프 조인</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">7 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-2-4" href="SQLD_과목2_2장4절_서브쿼리_인터랙티브.html"><span class="section-num">2장 · 4절</span><div class="section-name">서브쿼리</div><div class="section-desc">위치별·반환별 분류 · IN/ANY/ALL/EXISTS · VIEW</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">8 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-2-5" href="SQLD_과목2_2장5절_그룹함수_인터랙티브.html"><span class="section-num">2장 · 5절</span><div class="section-name">그룹 함수</div><div class="section-desc">ROLLUP · CUBE · GROUPING SETS · GROUPING</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">7 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-2-6" href="SQLD_과목2_2장6절_윈도우함수_인터랙티브.html"><span class="section-num">2장 · 6절</span><div class="section-name">윈도우 함수</div><div class="section-desc">OVER · RANK/DENSE_RANK · LAG/LEAD · WINDOWING</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">8 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-2-7" href="SQLD_과목2_2장7절_TopN_PIVOT_정규식_인터랙티브.html"><span class="section-num">2장 · 7절</span><div class="section-name">Top N / PIVOT / 정규식</div><div class="section-desc">ROWNUM · FETCH FIRST · PIVOT/UNPIVOT · REGEXP</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">7 슬라이드</span></div></a>
+    </div>
+
+    <div class="chapter-label" style="border-color:var(--purple); color:#6d28d9;">3장. 관리 구문 <small>· 4개 절</small></div>
+    <div class="sections-grid">
+      <a class="section-card" data-id="2-3-1" href="SQLD_과목2_3장1절_DML_인터랙티브.html"><span class="section-num">3장 · 1절</span><div class="section-name">DML (조작어)</div><div class="section-desc">INSERT · UPDATE · DELETE · MERGE INTO (UPSERT)</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">6 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-3-2" href="SQLD_과목2_3장2절_TCL_인터랙티브.html"><span class="section-num">3장 · 2절</span><div class="section-name">TCL (트랜잭션)</div><div class="section-desc">COMMIT · ROLLBACK · SAVEPOINT · 자동 처리</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">6 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-3-3" href="SQLD_과목2_3장3절_DDL_인터랙티브.html"><span class="section-num">3장 · 3절</span><div class="section-name">DDL (정의어)</div><div class="section-desc">CREATE · 제약조건 · ALTER · DROP/TRUNCATE</div><div class="section-meta"><span class="difficulty diff-hard">난이도 상</span><span class="slides-count">7 슬라이드</span></div></a>
+      <a class="section-card" data-id="2-3-4" href="SQLD_과목2_3장4절_DCL_인터랙티브.html"><span class="section-num">3장 · 4절</span><div class="section-name">DCL (제어어)</div><div class="section-desc">GRANT · REVOKE · ROLE 기반 권한 관리</div><div class="section-meta"><span class="difficulty diff-mid">난이도 중</span><span class="slides-count">6 슬라이드</span></div></a>
+    </div>
+  </section>
+
+  <div class="footer">
+    <strong>SQLD 합격 마스터 시리즈</strong> · 인터랙티브 학습 도구<br>
+    각 절을 학습하고 미니 퀴즈에 도전해보세요. 완료 상태는 자동 저장됩니다.<br>
+    <a href="SQLD_통합학습.html" style="color:var(--primary); font-weight:800;">🚀 통합 학습 페이지로 →</a>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'sqld_completed_sections';
+  const TOTAL_SECTIONS = 29;
+
+  function getCompleted() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } }
+  function setCompleted(arr) { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+
+  function updateProgress() {
+    const completed = getCompleted();
+    const pct = Math.round(completed.length / TOTAL_SECTIONS * 100);
+    document.getElementById('progressTitle').textContent = `${completed.length} / ${TOTAL_SECTIONS} 절 완료`;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressPercent').textContent = pct + '%';
+
+    document.querySelectorAll('.section-card[data-id]').forEach(card => {
+      const id = card.dataset.id;
+      if (completed.includes(id)) {
+        card.classList.add('completed');
+        if (!card.querySelector('.section-completed-check')) {
+          const check = document.createElement('div');
+          check.className = 'section-completed-check';
+          check.textContent = '✓';
+          card.appendChild(check);
+        }
+      } else {
+        card.classList.remove('completed');
+        const check = card.querySelector('.section-completed-check');
+        if (check) check.remove();
+      }
+    });
+  }
+
+  function toggleComplete(id, event) {
+    if (event.shiftKey) {
+      event.preventDefault();
+      const completed = getCompleted();
+      const idx = completed.indexOf(id);
+      if (idx >= 0) completed.splice(idx, 1);
+      else completed.push(id);
+      setCompleted(completed);
+      updateProgress();
+      return false;
+    }
+    const completed = getCompleted();
+    if (!completed.includes(id)) { completed.push(id); setCompleted(completed); }
+  }
+
+  function resetProgress() {
+    if (confirm('학습 진행률을 모두 초기화하시겠습니까?')) {
+      localStorage.removeItem(STORAGE_KEY);
+      updateProgress();
+    }
+  }
+
+  document.querySelectorAll('.section-card[data-id]').forEach(card => {
+    card.addEventListener('click', (e) => toggleComplete(card.dataset.id, e));
+  });
+
+  updateProgress();
+</script>
+</body>
+</html>

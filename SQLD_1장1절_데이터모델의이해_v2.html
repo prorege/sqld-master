@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>SQLD 1장 1절 — 데이터 모델의 이해 (v2)</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background: #d4c9b3;
+    color: #1a202c;
+  }
+  .page {
+    width: 297mm;
+    height: 210mm;
+    background:
+      radial-gradient(ellipse at top left, #fff9ec 0%, transparent 60%),
+      radial-gradient(ellipse at bottom right, #faf0d8 0%, transparent 60%),
+      #fdf6e3;
+    margin: 20px auto;
+    box-shadow: 0 6px 28px rgba(0,0,0,0.25);
+    position: relative;
+    overflow: hidden;
+  }
+  svg.full {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  @media print {
+    body { background: #fff; }
+    .page { margin: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+<svg class="full" viewBox="0 0 1485 1050" xmlns="http://www.w3.org/2000/svg" font-family="'Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+
+  <!-- ============== 배경 종이 질감 ============== -->
+  <defs>
+    <pattern id="paper" patternUnits="userSpaceOnUse" width="60" height="60">
+      <rect width="60" height="60" fill="#fdf6e3"/>
+      <circle cx="5" cy="10" r="0.5" fill="#d4c9b3" opacity="0.3"/>
+      <circle cx="40" cy="35" r="0.5" fill="#d4c9b3" opacity="0.3"/>
+      <circle cx="25" cy="50" r="0.5" fill="#d4c9b3" opacity="0.3"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2d3748"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c53030"/>
+    </marker>
+    <filter id="rough">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2"/>
+      <feDisplacementMap in="SourceGraphic" scale="1.5"/>
+    </filter>
+  </defs>
+
+  <rect width="1485" height="1050" fill="url(#paper)"/>
+
+  <!-- ============== 두루마리 제목 ============== -->
+  <g transform="translate(440, 25)">
+    <!-- 두루마리 -->
+    <path d="M0,40 Q0,15 25,15 L580,15 Q605,15 605,40 L605,85 Q605,110 580,110 L25,110 Q0,110 0,85 Z"
+          fill="#fff8e1" stroke="#2d3748" stroke-width="2.5"/>
+    <!-- 좌측 롤 -->
+    <ellipse cx="10" cy="62" rx="12" ry="50" fill="#e8d9b0" stroke="#2d3748" stroke-width="2"/>
+    <ellipse cx="10" cy="62" rx="5" ry="50" fill="#c9b78a" stroke="#2d3748" stroke-width="1.5"/>
+    <!-- 우측 롤 -->
+    <ellipse cx="595" cy="62" rx="12" ry="50" fill="#e8d9b0" stroke="#2d3748" stroke-width="2"/>
+    <ellipse cx="595" cy="62" rx="5" ry="50" fill="#c9b78a" stroke="#2d3748" stroke-width="1.5"/>
+    <!-- 제목 -->
+    <text x="302" y="55" text-anchor="middle" font-size="14" font-weight="700" fill="#c53030" letter-spacing="3">SQLD · 과목 1 · 1장 1절</text>
+    <text x="302" y="92" text-anchor="middle" font-size="42" font-weight="900" fill="#1a365d" letter-spacing="2">데이터 모델의 이해</text>
+  </g>
+
+  <!-- ============== 좌측 상단: 현실세계 도자기 (디도서의 그레데 문화처럼) ============== -->
+  <g transform="translate(30, 40)">
+    <!-- 항아리 -->
+    <path d="M40,30 L100,30 L110,50 Q125,80 110,130 Q105,160 90,165 L50,165 Q35,160 30,130 Q15,80 30,50 Z"
+          fill="#f7e8c4" stroke="#2d3748" stroke-width="2.5"/>
+    <ellipse cx="70" cy="33" rx="32" ry="6" fill="#e8d9a8" stroke="#2d3748" stroke-width="2"/>
+    <!-- 안의 텍스트 -->
+    <text x="70" y="60" text-anchor="middle" font-size="11" font-weight="700" fill="#c53030">현실 세계</text>
+    <text x="70" y="78" text-anchor="middle" font-size="9" fill="#2d3748">고객 · 주문 · 상품</text>
+    <text x="70" y="92" text-anchor="middle" font-size="9" fill="#2d3748">직원 · 부서 · 거래</text>
+    <text x="70" y="106" text-anchor="middle" font-size="9" fill="#2d3748">─────</text>
+    <text x="70" y="122" text-anchor="middle" font-size="9" fill="#2d3748">복잡 · 모호</text>
+    <text x="70" y="138" text-anchor="middle" font-size="9" font-style="italic" fill="#744210">"이걸 어떻게</text>
+    <text x="70" y="151" text-anchor="middle" font-size="9" font-style="italic" fill="#744210">저장하지?"</text>
+
+    <!-- 작은 손글씨 라벨 -->
+    <text x="35" y="190" font-size="10" font-weight="700" fill="#c53030" transform="rotate(-3)">현실세계의 정보</text>
+  </g>
+
+  <!-- ============== 메인 상단 일러스트: 분석가가 모델링하는 모습 ============== -->
+  <g transform="translate(180, 145)">
+    <!-- 분석가 캐릭터 -->
+    <circle cx="55" cy="25" r="14" fill="#fde0c4" stroke="#2d3748" stroke-width="2"/> <!-- 머리 -->
+    <path d="M41,22 Q42,12 55,11 Q68,12 69,22" fill="#5a3920" stroke="#2d3748" stroke-width="1.5"/> <!-- 머리카락 -->
+    <circle cx="50" cy="25" r="1.5" fill="#2d3748"/> <!-- 눈 -->
+    <circle cx="60" cy="25" r="1.5" fill="#2d3748"/>
+    <path d="M52,30 Q55,32 58,30" fill="none" stroke="#2d3748" stroke-width="1.2"/> <!-- 입 -->
+    <!-- 몸 -->
+    <path d="M40,40 L70,40 L75,90 L35,90 Z" fill="#2c5282" stroke="#2d3748" stroke-width="2"/>
+    <!-- 팔 (한 손은 보드를 가리킴) -->
+    <path d="M70,45 L100,55 L105,50" fill="none" stroke="#2d3748" stroke-width="2"/>
+    <path d="M40,45 L25,75" fill="none" stroke="#2d3748" stroke-width="2"/>
+    <!-- 다리 -->
+    <line x1="45" y1="90" x2="42" y2="115" stroke="#2d3748" stroke-width="2"/>
+    <line x1="65" y1="90" x2="68" y2="115" stroke="#2d3748" stroke-width="2"/>
+
+    <!-- 말풍선 -->
+    <path d="M85,5 Q85,-15 105,-15 L215,-15 Q235,-15 235,5 L235,35 Q235,55 215,55 L120,55 L105,70 L110,55 L105,55 Q85,55 85,35 Z"
+          fill="#fff" stroke="#2d3748" stroke-width="2"/>
+    <text x="160" y="10" text-anchor="middle" font-size="11" font-weight="700" fill="#c53030">"무엇을 저장할까?"</text>
+    <text x="160" y="28" text-anchor="middle" font-size="10" fill="#2d3748">엔터티? 속성? 관계?</text>
+    <text x="160" y="44" text-anchor="middle" font-size="10" font-style="italic" fill="#744210">→ 추상화·단순화·명확화</text>
+  </g>
+
+  <!-- ============== 우측 상단: 데이터베이스 (도착지) ============== -->
+  <g transform="translate(1300, 50)">
+    <!-- DB 실린더 -->
+    <ellipse cx="65" cy="20" rx="55" ry="12" fill="#90cdf4" stroke="#2d3748" stroke-width="2.5"/>
+    <path d="M10,20 L10,130 Q10,142 65,142 Q120,142 120,130 L120,20" fill="#bee3f8" stroke="#2d3748" stroke-width="2.5"/>
+    <ellipse cx="65" cy="20" rx="55" ry="12" fill="none" stroke="#2d3748" stroke-width="2.5"/>
+    <ellipse cx="65" cy="55" rx="55" ry="12" fill="none" stroke="#2d3748" stroke-width="1.5" opacity="0.6"/>
+    <ellipse cx="65" cy="90" rx="55" ry="12" fill="none" stroke="#2d3748" stroke-width="1.5" opacity="0.6"/>
+    <text x="65" y="155" text-anchor="middle" font-size="12" font-weight="700" fill="#1a365d">데이터베이스</text>
+    <text x="65" y="170" text-anchor="middle" font-size="9" fill="#2d3748">정형화된 데이터</text>
+    <text x="65" y="183" text-anchor="middle" font-size="9" font-style="italic" fill="#744210">"질서있게 저장!"</text>
+  </g>
+
+  <!-- 화살표: 현실세계 → 분석가 → DB -->
+  <path d="M155,120 Q170,130 175,150" fill="none" stroke="#c53030" stroke-width="2.5" marker-end="url(#arrRed)"/>
+  <text x="135" y="145" font-size="10" font-weight="700" fill="#c53030" transform="rotate(-15, 135, 145)">관찰</text>
+
+  <path d="M450,200 Q500,200 1295,160" fill="none" stroke="#c53030" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#arrRed)"/>
+  <text x="800" y="175" text-anchor="middle" font-size="12" font-weight="800" fill="#c53030">━━ 모델링(Modeling): 데이터 모델로 변환 ━━</text>
+
+  <!-- ============== 우측 상단 모서리: 3대 특징 박스 ============== -->
+  <g transform="translate(1050, 45)">
+    <rect x="0" y="0" width="240" height="100" rx="6" fill="#fff8e1" stroke="#2d3748" stroke-width="2"/>
+    <text x="120" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="#c53030">모델링의 3대 특징</text>
+    <line x1="20" y1="30" x2="220" y2="30" stroke="#2d3748" stroke-width="1" stroke-dasharray="3,2"/>
+    <!-- 추상화 -->
+    <circle cx="35" cy="55" r="14" fill="#bee3f8" stroke="#2d3748" stroke-width="1.5"/>
+    <text x="35" y="60" text-anchor="middle" font-size="10" font-weight="700" fill="#1a365d">추상</text>
+    <text x="78" y="52" font-size="10" font-weight="700" fill="#2d3748">추상화</text>
+    <text x="78" y="65" font-size="9" fill="#4a5568">불필요 제거</text>
+    <!-- 단순화 -->
+    <circle cx="35" cy="80" r="14" fill="#fbd38d" stroke="#2d3748" stroke-width="1.5"/>
+    <text x="35" y="85" text-anchor="middle" font-size="10" font-weight="700" fill="#7b341e">단순</text>
+    <text x="78" y="78" font-size="10" font-weight="700" fill="#2d3748">단순화</text>
+    <text x="78" y="91" font-size="9" fill="#4a5568">쉽게 이해되게</text>
+    <!-- 명확화: 두 번째 줄 -->
+    <circle cx="170" cy="55" r="14" fill="#9ae6b4" stroke="#2d3748" stroke-width="1.5"/>
+    <text x="170" y="60" text-anchor="middle" font-size="10" font-weight="700" fill="#22543d">명확</text>
+    <text x="195" y="52" font-size="10" font-weight="700" fill="#2d3748">명확화</text>
+    <text x="195" y="65" font-size="9" fill="#4a5568">애매함 제거</text>
+  </g>
+
+  <!-- 구분선 -->
+  <line x1="30" y1="305" x2="1455" y2="305" stroke="#2d3748" stroke-width="1.5" stroke-dasharray="8,5" opacity="0.4"/>
+
+  <!-- =================================================================== -->
+  <!-- ============== 6개 섹션 (2행 × 3열) ============== -->
+  <!-- =================================================================== -->
+
+  <!-- ▼▼▼ 섹션 1: 모델링의 3가지 관점 ▼▼▼ -->
+  <g transform="translate(35, 325)">
+    <!-- 섹션 라벨 -->
+    <rect x="0" y="0" width="80" height="22" rx="3" fill="#c53030"/>
+    <text x="40" y="16" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">①  3관점</text>
+    <text x="92" y="17" font-size="15" font-weight="800" fill="#1a365d">모델링의 3가지 관점</text>
+
+    <!-- 일러스트: 3개의 원이 겹쳐진 벤다이어그램 + 각 영역에 그림 -->
+    <!-- 데이터 관점: 파일/책 -->
+    <g transform="translate(20, 35)">
+      <rect x="0" y="0" width="40" height="50" fill="#bee3f8" stroke="#2d3748" stroke-width="2" rx="2"/>
+      <line x1="6" y1="12" x2="34" y2="12" stroke="#2d3748" stroke-width="1"/>
+      <line x1="6" y1="22" x2="34" y2="22" stroke="#2d3748" stroke-width="1"/>
+      <line x1="6" y1="32" x2="34" y2="32" stroke="#2d3748" stroke-width="1"/>
+      <line x1="6" y1="42" x2="28" y2="42" stroke="#2d3748" stroke-width="1"/>
+      <text x="20" y="68" text-anchor="middle" font-size="11" font-weight="800" fill="#1a365d">데이터</text>
+      <text x="20" y="80" text-anchor="middle" font-size="9" fill="#2d3748">What</text>
+      <text x="20" y="92" text-anchor="middle" font-size="9" font-style="italic" fill="#744210">"무엇을?"</text>
+    </g>
+
+    <!-- 프로세스 관점: 톱니바퀴 -->
+    <g transform="translate(165, 35)">
+      <g transform="translate(20, 25)">
+        <circle r="20" fill="#fbd38d" stroke="#2d3748" stroke-width="2"/>
+        <circle r="8" fill="#fdf6e3" stroke="#2d3748" stroke-width="1.5"/>
+        <!-- 톱니 -->
+        <g stroke="#2d3748" stroke-width="2" fill="#fbd38d">
+          <rect x="-3" y="-26" width="6" height="6"/>
+          <rect x="-3" y="20" width="6" height="6"/>
+          <rect x="-26" y="-3" width="6" height="6"/>
+          <rect x="20" y="-3" width="6" height="6"/>
+          <rect x="-21" y="-21" width="6" height="6" transform="rotate(45)"/>
+          <rect x="15" y="-21" width="6" height="6" transform="rotate(45)"/>
+          <rect x="15" y="15" width="6" height="6" transform="rotate(45)"/>
+          <rect x="-21" y="15" width="6" height="6" transform="rotate(45)"/>
+        </g>
+      </g>
+      <text x="20" y="68" text-anchor="middle" font-size="11" font-weight="800" fill="#7b341e">프로세스</text>
+      <text x="20" y="80" text-anchor="middle" font-size="9" fill="#2d3748">How</text>
+      <text x="20" y="92" text-anchor="middle" font-size="9" font-style="italic" fill="#744210">"어떻게?"</text>
+    </g>
+
+    <!-- 상관 관점: CRUD 매트릭스 -->
+    <g transform="translate(305, 35)">
+      <rect x="0" y="0" width="55" height="50" fill="#fed7d7" stroke="#2d3748" stroke-width="2"/>
+      <!-- 매트릭스 줄 -->
+      <line x1="0" y1="15" x2="55" y2="15" stroke="#2d3748" stroke-width="1"/>
+      <line x1="15" y1="0" x2="15" y2="50" stroke="#2d3748" stroke-width="1"/>
+      <text x="7" y="11" text-anchor="middle" font-size="7" fill="#2d3748">⊕</text>
+      <text x="25" y="11" font-size="7" fill="#742a2a">C R U D</text>
+      <text x="7" y="26" text-anchor="middle" font-size="7" fill="#2d3748">A</text>
+      <text x="7" y="38" text-anchor="middle" font-size="7" fill="#2d3748">B</text>
+      <text x="7" y="48" text-anchor="middle" font-size="7" fill="#2d3748">C</text>
+      <text x="22" y="26" font-size="6.5" fill="#c53030">●○●○</text>
+      <text x="22" y="38" font-size="6.5" fill="#c53030">●●○○</text>
+      <text x="22" y="48" font-size="6.5" fill="#c53030">○●●●</text>
+      <text x="27" y="68" text-anchor="middle" font-size="11" font-weight="800" fill="#742a2a">상관(CRUD)</text>
+      <text x="27" y="80" text-anchor="middle" font-size="9" fill="#2d3748">Interaction</text>
+      <text x="27" y="92" text-anchor="middle" font-size="9" font-style="italic" fill="#744210">"영향?"</text>
+    </g>
+
+    <!-- 캡션 박스 -->
+    <rect x="0" y="135" width="430" height="50" rx="4" fill="#fff8e1" stroke="#2d3748" stroke-width="1.5"/>
+    <text x="10" y="153" font-size="10" fill="#2d3748">
+      <tspan font-weight="700" fill="#c53030">데이터 관점</tspan>은 업무가 다루는 정보,
+      <tspan font-weight="700" fill="#c53030">프로세스 관점</tspan>은 업무의 흐름,
+    </text>
+    <text x="10" y="168" font-size="10" fill="#2d3748">
+      <tspan font-weight="700" fill="#c53030">상관 관점</tspan>은 둘의 상호작용을 봅니다.
+      <tspan font-weight="700" fill="#744210">SQLD는 ① 데이터 관점이 중심.</tspan>
+    </text>
+    <text x="10" y="180" font-size="9" font-style="italic" fill="#744210">※ CRUD = Create/Read/Update/Delete</text>
+  </g>
+
+  <!-- ▼▼▼ 섹션 2: 모델링의 3가지 유의점 ▼▼▼ -->
+  <g transform="translate(510, 325)">
+    <rect x="0" y="0" width="80" height="22" rx="3" fill="#c53030"/>
+    <text x="40" y="16" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">②  주의!</text>
+    <text x="92" y="17" font-size="15" font-weight="800" fill="#1a365d">피해야 할 3가지 함정</text>
+
+    <!-- 일러스트: 3가지 안티패턴 -->
+    <!-- 중복: 같은 문서 여러 장 -->
+    <g transform="translate(20, 40)">
+      <rect x="0" y="0" width="28" height="35" fill="#fff" stroke="#2d3748" stroke-width="1.5"/>
+      <rect x="6" y="6" width="28" height="35" fill="#fff" stroke="#2d3748" stroke-width="1.5"/>
+      <rect x="12" y="12" width="28" height="35" fill="#fff" stroke="#2d3748" stroke-width="1.5"/>
+      <text x="26" y="30" font-size="8" fill="#2d3748">고객A</text>
+      <text x="26" y="40" font-size="8" fill="#2d3748">서울</text>
+      <!-- X 빨간 표시 -->
+      <text x="50" y="20" font-size="24" font-weight="900" fill="#c53030">✗</text>
+      <text x="20" y="62" text-anchor="middle" font-size="11" font-weight="800" fill="#c53030">중복</text>
+      <text x="20" y="74" text-anchor="middle" font-size="8" fill="#2d3748">Duplication</text>
+    </g>
+
+    <!-- 비유연성: 사슬/철창 -->
+    <g transform="translate(165, 40)">
+      <rect x="0" y="5" width="40" height="35" fill="#cbd5e0" stroke="#2d3748" stroke-width="2"/>
+      <line x1="8" y1="5" x2="8" y2="40" stroke="#2d3748" stroke-width="1.5"/>
+      <line x1="18" y1="5" x2="18" y2="40" stroke="#2d3748" stroke-width="1.5"/>
+      <line x1="28" y1="5" x2="28" y2="40" stroke="#2d3748" stroke-width="1.5"/>
+      <!-- 자물쇠 -->
+      <circle cx="20" cy="22" r="6" fill="#fbd38d" stroke="#2d3748" stroke-width="1.5"/>
+      <text x="50" y="22" font-size="20" font-weight="900" fill="#c53030">✗</text>
+      <text x="20" y="62" text-anchor="middle" font-size="11" font-weight="800" fill="#c53030">비유연성</text>
+      <text x="20" y="74" text-anchor="middle" font-size="8" fill="#2d3748">Inflexibility</text>
+    </g>
+
+    <!-- 비일관성: 두 답이 다름 -->
+    <g transform="translate(305, 40)">
+      <circle cx="10" cy="15" r="10" fill="#bee3f8" stroke="#2d3748" stroke-width="1.5"/>
+      <text x="10" y="19" text-anchor="middle" font-size="9" font-weight="700" fill="#1a365d">100</text>
+      <text x="25" y="22" font-size="16" font-weight="800" fill="#c53030">≠</text>
+      <circle cx="50" cy="15" r="10" fill="#fbd38d" stroke="#2d3748" stroke-width="1.5"/>
+      <text x="50" y="19" text-anchor="middle" font-size="9" font-weight="700" fill="#7b341e">95</text>
+      <text x="30" y="42" text-anchor="middle" font-size="8" fill="#2d3748">"같은 매출이 왜 다르지?"</text>
+      <text x="30" y="62" text-anchor="middle" font-size="11" font-weight="800" fill="#c53030">비일관성</text>
+      <text x="30" y="74" text-anchor="middle" font-size="8" fill="#2d3748">Inconsistency</text>
+    </g>
+
+    <!-- 캡션 -->
+    <rect x="0" y="135" width="430" height="50" rx="4" fill="#fff8e1" stroke="#2d3748" stroke-width="1.5"/>
+    <text x="10" y="153" font-size="10" fill="#2d3748">
+      같은 데이터가 여기저기 저장되면(<tspan font-weight="700" fill="#c53030">중복</tspan>),
+      한 곳만 바뀌어도 다른 곳은 안 맞고(<tspan font-weight="700" fill="#c53030">비일관</tspan>),
+    </text>
+    <text x="10" y="168" font-size="10" fill="#2d3748">
+      변경이 어렵습니다(<tspan font-weight="700" fill="#c53030">비유연</tspan>).
+      해결책은 <tspan font-weight="800" fill="#744210">정규화(Normalization)</tspan>.
+    </text>
+    <text x="10" y="180" font-size="9" font-style="italic" fill="#744210">※ 2장 1절에서 자세히 다룸</text>
+  </g>
+
+  <!-- ▼▼▼ 섹션 3: ERD 표기법 ▼▼▼ -->
+  <g transform="translate(985, 325)">
+    <rect x="0" y="0" width="80" height="22" rx="3" fill="#c53030"/>
+    <text x="40" y="16" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">③  표기법</text>
+    <text x="92" y="17" font-size="15" font-weight="800" fill="#1a365d">ERD 표기법 3종</text>
+
+    <!-- 같은 데이터(사원-부서)를 세 가지 방식으로 -->
+    <!-- Chen -->
+    <g transform="translate(0, 35)">
+      <text x="0" y="0" font-size="10" font-weight="800" fill="#2b6cb0">▸ Chen</text>
+      <text x="50" y="0" font-size="8" fill="#718096">학술용</text>
+      <rect x="0" y="10" width="40" height="25" fill="#bee3f8" stroke="#2d3748" stroke-width="1.5"/>
+      <text x="20" y="27" text-anchor="middle" font-size="9" font-weight="700">사원</text>
+      <line x1="40" y1="22" x2="55" y2="22" stroke="#2d3748" stroke-width="1.5"/>
+      <polygon points="55,22 70,12 85,22 70,32" fill="#fff" stroke="#2d3748" stroke-width="1.5"/>
+      <text x="70" y="25" text-anchor="middle" font-size="7" font-weight="700">소속</text>
+      <line x1="85" y1="22" x2="100" y2="22" stroke="#2d3748" stroke-width="1.5"/>
+      <rect x="100" y="10" width="40" height="25" fill="#bee3f8" stroke="#2d3748" stroke-width="1.5"/>
+      <text x="120" y="27" text-anchor="middle" font-size="9" font-weight="700">부서</text>
+      <text x="0" y="50" font-size="8" fill="#4a5568">관계를 마름모로</text>
+    </g>
+
+    <!-- IE 까마귀발 -->
+    <g transform="translate(160, 35)">
+      <text x="0" y="0" font-size="10" font-weight="800" fill="#b7791f">▸ IE (까마귀발)</text>
+      <text x="80" y="0" font-size="8" fill="#c53030" font-weight="700">★국내 실무★</text>
+      <rect x="0" y="10" width="50" height="40" fill="#fef5e7" stroke="#b7791f" stroke-width="1.5"/>
+      <text x="25" y="22" text-anchor="middle" font-size="9" font-weight="700">사원</text>
+      <line x1="0" y1="26" x2="50" y2="26" stroke="#b7791f" stroke-width="1"/>
+      <text x="25" y="38" text-anchor="middle" font-size="7">#사번</text>
+      <text x="25" y="47" text-anchor="middle" font-size="7">성명</text>
+      <!-- 까마귀발 -->
+      <line x1="50" y1="30" x2="78" y2="30" stroke="#2d3748" stroke-width="1.5"/>
+      <line x1="78" y1="30" x2="85" y2="25" stroke="#2d3748" stroke-width="1.5"/>
+      <line x1="78" y1="30" x2="85" y2="30" stroke="#2d3748" stroke-width="1.5"/>
+      <line x1="78" y1="30" x2="85" y2="35" stroke="#2d3748" stroke-width="1.5"/>
+      <line x1="65" y1="27" x2="65" y2="33" stroke="#2d3748" stroke-width="1.5"/>
+      <rect x="85" y="10" width="50" height="40" fill="#fef5e7" stroke="#b7791f" stroke-width="1.5"/>
+      <text x="110" y="22" text-anchor="middle" font-size="9" font-weight="700">부서</text>
+      <line x1="85" y1="26" x2="135" y2="26" stroke="#b7791f" stroke-width="1"/>
+      <text x="110" y="38" text-anchor="middle" font-size="7">#부서번호</text>
+      <text x="110" y="47" text-anchor="middle" font-size="7">부서명</text>
+      <text x="0" y="65" font-size="8" fill="#4a5568">까마귀발 = 다(多)</text>
+    </g>
+
+    <!-- Barker -->
+    <g transform="translate(335, 35)">
+      <text x="0" y="0" font-size="10" font-weight="800" fill="#276749">▸ Barker</text>
+      <text x="55" y="0" font-size="8" fill="#718096">필수/선택</text>
+      <rect x="0" y="10" width="50" height="40" rx="20" fill="#f0fff4" stroke="#276749" stroke-width="1.5"/>
+      <text x="25" y="25" text-anchor="middle" font-size="9" font-weight="700">사원</text>
+      <text x="25" y="38" text-anchor="middle" font-size="6.5">#사번</text>
+      <text x="25" y="46" text-anchor="middle" font-size="6.5">○부서</text>
+      <!-- 점선=선택, 실선=필수 -->
+      <line x1="50" y1="30" x2="70" y2="30" stroke="#276749" stroke-width="1.5"/>
+      <line x1="70" y1="30" x2="90" y2="30" stroke="#276749" stroke-width="1.5" stroke-dasharray="2,2"/>
+      <rect x="90" y="10" width="50" height="40" rx="20" fill="#f0fff4" stroke="#276749" stroke-width="1.5"/>
+      <text x="115" y="25" text-anchor="middle" font-size="9" font-weight="700">부서</text>
+      <text x="115" y="40" text-anchor="middle" font-size="6.5">#부서번호</text>
+      <text x="0" y="65" font-size="8" fill="#4a5568">실선=필수, 점선=선택</text>
+    </g>
+
+    <!-- 캡션 -->
+    <rect x="0" y="135" width="430" height="50" rx="4" fill="#fff8e1" stroke="#2d3748" stroke-width="1.5"/>
+    <text x="10" y="153" font-size="10" fill="#2d3748">
+      셋 다 같은 의미. <tspan font-weight="700" fill="#b7791f">IE 표기법</tspan>이 한국 SI에서 표준,
+      Chen은 학술서, Barker는 Oracle 도구.
+    </text>
+    <text x="10" y="168" font-size="10" fill="#2d3748">
+      작성 순서: <tspan font-weight="800" fill="#c53030">①엔터티 → ②관계 → ③관계명 → ④차수 → ⑤필수여부</tspan>
+    </text>
+    <text x="10" y="180" font-size="9" font-style="italic" fill="#744210">※ "까마귀발이 향하는 쪽이 다(多)" — 시험 단골</text>
+  </g>
+
+  <!-- ▼▼▼ 섹션 4: 모델링 3단계 (스토리텔링) ▼▼▼ -->
+  <g transform="translate(35, 555)">
+    <rect x="0" y="0" width="80" height="22" rx="3" fill="#1a365d"/>
+    <text x="40" y="16" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">④  3단계</text>
+    <text x="92" y="17" font-size="15" font-weight="800" fill="#1a365d">데이터 모델링 3단계</text>
+    <text x="280" y="17" font-size="11" fill="#c53030" font-weight="700">★ 매년 출제</text>
+
+    <!-- 1단계: 화이트보드(개념적) -->
+    <g transform="translate(15, 40)">
+      <!-- 화이트보드 -->
+      <rect x="0" y="5" width="65" height="50" fill="#fff" stroke="#2d3748" stroke-width="2"/>
+      <!-- 끄적이는 그림 -->
+      <circle cx="15" cy="20" r="6" fill="none" stroke="#2b6cb0" stroke-width="1.5"/>
+      <circle cx="50" cy="20" r="6" fill="none" stroke="#2b6cb0" stroke-width="1.5"/>
+      <line x1="21" y1="20" x2="44" y2="20" stroke="#2b6cb0" stroke-width="1.5"/>
+      <text x="15" y="23" text-anchor="middle" font-size="6">고객</text>
+      <text x="50" y="23" text-anchor="middle" font-size="6">주문</text>
+      <text x="32" y="42" text-anchor="middle" font-size="6" fill="#718096">스케치...</text>
+      <!-- 다리 -->
+      <line x1="10" y1="55" x2="5" y2="68" stroke="#2d3748" stroke-width="1.5"/>
+      <line x1="55" y1="55" x2="60" y2="68" stroke="#2d3748" stroke-width="1.5"/>
+      <text x="32" y="83" text-anchor="middle" font-size="12" font-weight="800" fill="#2b6cb0">개념적</text>
+      <text x="32" y="96" text-anchor="middle" font-size="9" fill="#2d3748">Conceptual</text>
+      <text x="32" y="110" text-anchor="middle" font-size="8.5" fill="#4a5568">전사적·추상적</text>
+      <text x="32" y="121" text-anchor="middle" font-size="8.5" fill="#4a5568">핵심 엔터티</text>
+      <text x="32" y="132" text-anchor="middle" font-size="8.5" font-style="italic" fill="#c53030">EA·핵심ERD</text>
+    </g>
+
+    <!-- 화살표 1 -->
+    <path d="M115,80 L145,80" stroke="#2d3748" stroke-width="2" marker-end="url(#arr)"/>
+    <text x="130" y="73" text-anchor="middle" font-size="8" fill="#744210">구체화</text>
+
+    <!-- 2단계: 청사진(논리적) -->
+    <g transform="translate(160, 40)">
+      <!-- 청사진 종이 -->
+      <rect x="0" y="5" width="65" height="55" fill="#ebf8ff" stroke="#2b6cb0" stroke-width="2"/>
+      <!-- 격자 -->
+      <line x1="0" y1="20" x2="65" y2="20" stroke="#90cdf4" stroke-width="0.5"/>
+      <line x1="0" y1="35" x2="65" y2="35" stroke="#90cdf4" stroke-width="0.5"/>
+      <line x1="0" y1="50" x2="65" y2="50" stroke="#90cdf4" stroke-width="0.5"/>
+      <line x1="20" y1="5" x2="20" y2="60" stroke="#90cdf4" stroke-width="0.5"/>
+      <line x1="40" y1="5" x2="40" y2="60" stroke="#90cdf4" stroke-width="0.5"/>
+      <!-- ERD 두개 -->
+      <rect x="5" y="10" width="25" height="20" fill="#fff" stroke="#2d3748" stroke-width="1"/>
+      <text x="17" y="22" text-anchor="middle" font-size="6">고객</text>
+      <rect x="35" y="35" width="25" height="20" fill="#fff" stroke="#2d3748" stroke-width="1"/>
+      <text x="47" y="47" text-anchor="middle" font-size="6">주문</text>
+      <line x1="30" y1="20" x2="35" y2="45" stroke="#2d3748" stroke-width="1"/>
+      <text x="32" y="83" text-anchor="middle" font-size="12" font-weight="800" fill="#2b6cb0">논리적</text>
+      <text x="32" y="96" text-anchor="middle" font-size="9" fill="#2d3748">Logical</text>
+      <text x="32" y="110" text-anchor="middle" font-size="8.5" fill="#4a5568">정규화·속성</text>
+      <text x="32" y="121" text-anchor="middle" font-size="8.5" fill="#4a5568">관계·식별자</text>
+      <text x="32" y="132" text-anchor="middle" font-size="8.5" font-style="italic" fill="#c53030">재사용성↑</text>
+    </g>
+
+    <!-- 화살표 2 -->
+    <path d="M255,80 L285,80" stroke="#2d3748" stroke-width="2" marker-end="url(#arr)"/>
+    <text x="270" y="73" text-anchor="middle" font-size="8" fill="#744210">구현</text>
+
+    <!-- 3단계: 데이터센터(물리적) -->
+    <g transform="translate(300, 40)">
+      <!-- 서버 랙 -->
+      <rect x="0" y="5" width="65" height="55" fill="#cbd5e0" stroke="#2d3748" stroke-width="2"/>
+      <rect x="5" y="12" width="55" height="10" fill="#90cdf4" stroke="#2d3748" stroke-width="1"/>
+      <circle cx="55" cy="17" r="1.5" fill="#48bb78"/>
+      <rect x="5" y="25" width="55" height="10" fill="#90cdf4" stroke="#2d3748" stroke-width="1"/>
+      <circle cx="55" cy="30" r="1.5" fill="#48bb78"/>
+      <rect x="5" y="38" width="55" height="10" fill="#90cdf4" stroke="#2d3748" stroke-width="1"/>
+      <circle cx="55" cy="43" r="1.5" fill="#48bb78"/>
+      <rect x="5" y="51" width="55" height="6" fill="#90cdf4" stroke="#2d3748" stroke-width="1"/>
+      <text x="32" y="83" text-anchor="middle" font-size="12" font-weight="800" fill="#2b6cb0">물리적</text>
+      <text x="32" y="96" text-anchor="middle" font-size="9" fill="#2d3748">Physical</text>
+      <text x="32" y="110" text-anchor="middle" font-size="8.5" fill="#4a5568">DBMS 종속</text>
+      <text x="32" y="121" text-anchor="middle" font-size="8.5" fill="#4a5568">성능·인덱스</text>
+      <text x="32" y="132" text-anchor="middle" font-size="8.5" font-style="italic" fill="#c53030">테이블 생성</text>
+    </g>
+
+    <!-- 아래쪽 화살표 띠 -->
+    <path d="M0,180 L430,180" stroke="#c53030" stroke-width="2" marker-end="url(#arrRed)"/>
+    <text x="50" y="175" font-size="9" font-weight="700" fill="#c53030">추상적</text>
+    <text x="380" y="175" font-size="9" font-weight="700" fill="#c53030">구체적</text>
+    <text x="215" y="195" text-anchor="middle" font-size="9" fill="#744210">독립적 → DBMS 의존</text>
+  </g>
+
+  <!-- ▼▼▼ 섹션 5: 데이터 독립성 (ANSI-SPARC 3층 건물) ▼▼▼ -->
+  <g transform="translate(510, 555)">
+    <rect x="0" y="0" width="80" height="22" rx="3" fill="#1a365d"/>
+    <text x="40" y="16" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">⑤  독립성</text>
+    <text x="92" y="17" font-size="15" font-weight="800" fill="#1a365d">데이터 독립성 (ANSI-SPARC)</text>
+    <text x="350" y="17" font-size="11" fill="#c53030" font-weight="700">★ 핵심</text>
+
+    <!-- 3층 건물 -->
+    <g transform="translate(20, 35)">
+      <!-- 외부 스키마 (옥상) -->
+      <rect x="20" y="0" width="180" height="35" fill="#fed7d7" stroke="#2d3748" stroke-width="2"/>
+      <text x="110" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#742a2a">외부 스키마 (External / View)</text>
+      <text x="110" y="29" text-anchor="middle" font-size="8.5" fill="#2d3748">사용자가 보는 view</text>
+      <!-- 사용자들 -->
+      <g transform="translate(40, 4)">
+        <circle cx="0" cy="8" r="4" fill="#fde0c4" stroke="#2d3748" stroke-width="1"/>
+        <path d="M-4,12 L-4,22 L4,22 L4,12 Z" fill="#2c5282" stroke="#2d3748" stroke-width="1"/>
+      </g>
+      <g transform="translate(110, 4)">
+        <circle cx="0" cy="8" r="4" fill="#fde0c4" stroke="#2d3748" stroke-width="1"/>
+        <path d="M-4,12 L-4,22 L4,22 L4,12 Z" fill="#c53030" stroke="#2d3748" stroke-width="1"/>
+      </g>
+      <g transform="translate(180, 4)">
+        <circle cx="0" cy="8" r="4" fill="#fde0c4" stroke="#2d3748" stroke-width="1"/>
+        <path d="M-4,12 L-4,22 L4,22 L4,12 Z" fill="#276749" stroke="#2d3748" stroke-width="1"/>
+      </g>
+
+      <!-- 화살표: 사상 (논리적 독립성) -->
+      <text x="240" y="20" font-size="9" font-weight="700" fill="#c53030">↕</text>
+      <text x="255" y="24" font-size="8" fill="#c53030" font-weight="700">논리적 독립성</text>
+      <text x="255" y="34" font-size="7" fill="#4a5568">개념변경→외부무영향</text>
+
+      <!-- 개념 스키마 (중간층) -->
+      <rect x="20" y="50" width="180" height="35" fill="#bee3f8" stroke="#2d3748" stroke-width="2"/>
+      <text x="110" y="66" text-anchor="middle" font-size="11" font-weight="800" fill="#1a365d">개념 스키마 (Conceptual)</text>
+      <text x="110" y="79" text-anchor="middle" font-size="8.5" fill="#2d3748">DBA 통합 뷰 · 단 하나</text>
+      <!-- DBA -->
+      <g transform="translate(40, 54)">
+        <circle cx="0" cy="8" r="4" fill="#fde0c4" stroke="#2d3748" stroke-width="1"/>
+        <path d="M-4,12 L-4,22 L4,22 L4,12 Z" fill="#744210" stroke="#2d3748" stroke-width="1"/>
+        <text x="0" y="-2" text-anchor="middle" font-size="6" font-weight="700">DBA</text>
+      </g>
+
+      <!-- 화살표: 물리적 독립성 -->
+      <text x="240" y="70" font-size="9" font-weight="700" fill="#c53030">↕</text>
+      <text x="255" y="74" font-size="8" fill="#c53030" font-weight="700">물리적 독립성</text>
+      <text x="255" y="84" font-size="7" fill="#4a5568">내부변경→개념무영향</text>
+
+      <!-- 내부 스키마 (지하) -->
+      <rect x="20" y="100" width="180" height="35" fill="#9ae6b4" stroke="#2d3748" stroke-width="2"/>
+      <text x="110" y="116" text-anchor="middle" font-size="11" font-weight="800" fill="#22543d">내부 스키마 (Internal)</text>
+      <text x="110" y="129" text-anchor="middle" font-size="8.5" fill="#2d3748">디스크 저장구조 · 인덱스</text>
+      <!-- 디스크 -->
+      <g transform="translate(180, 105)">
+        <ellipse cx="0" cy="5" rx="8" ry="3" fill="#cbd5e0" stroke="#2d3748" stroke-width="1"/>
+        <path d="M-8,5 L-8,15 Q-8,18 0,18 Q8,18 8,15 L8,5" fill="#cbd5e0" stroke="#2d3748" stroke-width="1"/>
+      </g>
+
+      <!-- 땅 -->
+      <line x1="0" y1="138" x2="225" y2="138" stroke="#744210" stroke-width="2"/>
+      <pattern id="ground" patternUnits="userSpaceOnUse" width="10" height="6">
+        <line x1="0" y1="0" x2="6" y2="6" stroke="#744210" stroke-width="0.5"/>
+      </pattern>
+      <rect x="0" y="138" width="225" height="6" fill="url(#ground)" opacity="0.4"/>
+    </g>
+
+    <!-- 캡션 -->
+    <rect x="0" y="195" width="430" height="0" rx="4" fill="#fff8e1" stroke="#2d3748" stroke-width="1.5"/>
+  </g>
+
+  <!-- ▼▼▼ 섹션 6: 모델링의 정의 — 도입부 카드 ▼▼▼ -->
+  <g transform="translate(985, 555)">
+    <rect x="0" y="0" width="80" height="22" rx="3" fill="#1a365d"/>
+    <text x="40" y="16" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">⑥  정의</text>
+    <text x="92" y="17" font-size="15" font-weight="800" fill="#1a365d">모델링이란?</text>
+
+    <!-- 만화 컷: 분석가가 책상에서 일하는 모습 -->
+    <g transform="translate(15, 35)">
+      <!-- 책상 -->
+      <rect x="0" y="60" width="180" height="6" fill="#744210" stroke="#2d3748" stroke-width="1.5"/>
+      <line x1="10" y1="66" x2="10" y2="105" stroke="#744210" stroke-width="2"/>
+      <line x1="170" y1="66" x2="170" y2="105" stroke="#744210" stroke-width="2"/>
+      <!-- 모니터 -->
+      <rect x="20" y="20" width="65" height="45" fill="#1a365d" stroke="#2d3748" stroke-width="2"/>
+      <rect x="25" y="25" width="55" height="35" fill="#bee3f8"/>
+      <!-- 화면 안 ERD -->
+      <rect x="30" y="30" width="18" height="10" fill="#fff" stroke="#2d3748" stroke-width="0.8"/>
+      <rect x="56" y="40" width="18" height="10" fill="#fff" stroke="#2d3748" stroke-width="0.8"/>
+      <line x1="48" y1="35" x2="56" y2="45" stroke="#2d3748" stroke-width="0.8"/>
+      <!-- 분석가 -->
+      <g transform="translate(120, 25)">
+        <circle cx="0" cy="0" r="10" fill="#fde0c4" stroke="#2d3748" stroke-width="1.5"/>
+        <path d="M-9,-3 Q-8,-10 0,-11 Q8,-10 9,-3" fill="#5a3920" stroke="#2d3748" stroke-width="1"/>
+        <circle cx="-3" cy="0" r="1" fill="#2d3748"/>
+        <circle cx="3" cy="0" r="1" fill="#2d3748"/>
+        <path d="M-2,4 Q0,6 2,4" fill="none" stroke="#2d3748" stroke-width="0.8"/>
+        <!-- 몸 -->
+        <path d="M-10,10 L10,10 L12,40 L-12,40 Z" fill="#2c5282" stroke="#2d3748" stroke-width="1.5"/>
+      </g>
+      <!-- 노트 -->
+      <rect x="100" y="68" width="25" height="18" fill="#fffaf0" stroke="#2d3748" stroke-width="1"/>
+      <line x1="103" y1="73" x2="122" y2="73" stroke="#718096" stroke-width="0.5"/>
+      <line x1="103" y1="77" x2="122" y2="77" stroke="#718096" stroke-width="0.5"/>
+      <line x1="103" y1="81" x2="118" y2="81" stroke="#718096" stroke-width="0.5"/>
+
+      <!-- 말풍선 -->
+      <path d="M0,0 Q0,-15 15,-15 L100,-15 Q115,-15 115,0 L115,12 Q115,17 110,17 L20,17 L12,25 L17,17 Q0,17 0,12 Z"
+            fill="#fff" stroke="#2d3748" stroke-width="1.5" transform="translate(150,0)"/>
+      <text x="207" y="-5" text-anchor="middle" font-size="9" font-weight="700" fill="#c53030">"현실 → 모델"</text>
+      <text x="207" y="7" text-anchor="middle" font-size="8" fill="#2d3748">일정한 표기법으로!</text>
+    </g>
+
+    <!-- 정의 박스 -->
+    <rect x="0" y="155" width="430" height="60" rx="4" fill="#fff8e1" stroke="#2d3748" stroke-width="1.5"/>
+    <text x="10" y="172" font-size="11" font-weight="800" fill="#c53030">📖  데이터 모델링이란?</text>
+    <text x="10" y="188" font-size="9.5" fill="#2d3748">
+      현실세계 정보를 <tspan font-weight="800" fill="#c53030">추상화·단순화·명확화</tspan>하여
+    </text>
+    <text x="10" y="201" font-size="9.5" fill="#2d3748">
+      일정한 표기법으로 표현하는 과정. <tspan font-style="italic" fill="#744210">DB 설계의 청사진이자 의사소통 도구.</tspan>
+    </text>
+  </g>
+
+  <!-- ============== 푸터 ============== -->
+  <g transform="translate(0, 1010)">
+    <rect x="0" y="0" width="1485" height="40" fill="#1a365d"/>
+    <text x="40" y="25" font-size="11" font-weight="700" fill="#fff" letter-spacing="2">SQLD 합격 마스터 시리즈</text>
+    <text x="742" y="25" text-anchor="middle" font-size="11" fill="#cbd5e0">과목 1 · 1장 데이터 모델링의 이해 · 1절 데이터 모델의 이해</text>
+    <text x="1445" y="25" text-anchor="end" font-size="11" fill="#fbd38d">v2.0 · 통합형 초안</text>
+  </g>
+
+</svg>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>SQLD 개념 온톨로지</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background: #f5f7fa;
+    color: #2c3e50;
+    margin: 0;
+    padding: 24px;
+    line-height: 1.6;
+  }
+  h1 {
+    text-align: center;
+    color: #1a365d;
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #718096;
+    margin-bottom: 32px;
+  }
+  .controls {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .controls button {
+    background: #3182ce;
+    color: white;
+    border: none;
+    padding: 8px 20px;
+    margin: 0 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .controls button:hover { background: #2c5282; }
+
+  .periods {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1024px) {
+    .periods { grid-template-columns: 1fr; }
+  }
+
+  .period {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .period-header {
+    padding: 12px 16px;
+    border-radius: 8px;
+    color: white;
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 16px;
+  }
+  .period-1 .period-header { background: linear-gradient(135deg, #667eea, #764ba2); }
+  .period-2 .period-header { background: linear-gradient(135deg, #f093fb, #f5576c); }
+
+  ul.tree {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+  }
+  ul.tree ul {
+    list-style: none;
+    padding-left: 20px;
+    margin: 4px 0;
+    border-left: 2px dashed #cbd5e0;
+  }
+  li.node {
+    margin: 4px 0;
+    position: relative;
+  }
+  .toggle {
+    cursor: pointer;
+    user-select: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+    display: inline-block;
+    transition: background 0.15s;
+    width: calc(100% - 8px);
+  }
+  .toggle:hover { background: #edf2f7; }
+  .toggle::before {
+    content: '▶';
+    display: inline-block;
+    margin-right: 8px;
+    transition: transform 0.15s;
+    font-size: 10px;
+    color: #718096;
+  }
+  li.expanded > .toggle::before {
+    transform: rotate(90deg);
+  }
+  li.leaf > .toggle::before {
+    content: '•';
+    color: #a0aec0;
+  }
+  .level-1 > .toggle {
+    background: #ebf4ff;
+    font-weight: bold;
+    color: #2c5282;
+    font-size: 16px;
+  }
+  .level-2 > .toggle {
+    background: #f0fff4;
+    font-weight: 600;
+    color: #276749;
+    font-size: 15px;
+  }
+  .level-3 > .toggle {
+    color: #4a5568;
+    font-size: 14px;
+  }
+  .level-4 > .toggle {
+    color: #718096;
+    font-size: 13px;
+  }
+  li.node > ul { display: none; }
+  li.expanded > ul { display: block; }
+
+  .tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .tag-easy { background: #c6f6d5; color: #22543d; }
+  .tag-mid { background: #fefcbf; color: #744210; }
+  .tag-hard { background: #fed7d7; color: #742a2a; }
+
+  .legend {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 13px;
+    color: #718096;
+  }
+  .footer {
+    text-align: center;
+    margin-top: 32px;
+    color: #a0aec0;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<h1>SQLD 개념 온톨로지</h1>
+<p class="subtitle">SQL Developer 자격검정 시험 대비 — 과목별 핵심 개념 체계도</p>
+
+<div class="controls">
+  <button onclick="expandAll()">전체 펼치기</button>
+  <button onclick="collapseAll()">전체 접기</button>
+  <button onclick="expandLevel(2)">2단계까지</button>
+  <button onclick="expandLevel(3)">3단계까지</button>
+</div>
+
+<div class="periods">
+
+  <!-- ============ 1교시 / 과목 1 ============ -->
+  <div class="period period-1">
+    <div class="period-header">1교시 · 과목 1: 데이터 모델링의 이해 (10문항)</div>
+    <ul class="tree">
+
+      <li class="node level-1">
+        <div class="toggle">1장. 데이터 모델링의 이해</div>
+        <ul>
+          <li class="node level-2"><div class="toggle">1절. 데이터 모델의 이해</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">모델링의 정의 및 특징 <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">데이터 모델링 3가지 관점 (데이터/프로세스/상관) <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">데이터 모델링 유의점 (중복/비유연성/비일관성) <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3"><div class="toggle">데이터 모델링 3단계</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">개념적 데이터 모델링 <span class="tag tag-easy">하</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">논리적 데이터 모델링 <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">물리적 데이터 모델링 <span class="tag tag-easy">하</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3"><div class="toggle">데이터 독립성</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">ANSI-SPARC 3단계 구조 (외부/개념/내부 스키마) <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">논리적 독립성 / 물리적 독립성 <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">사상(Mapping) <span class="tag tag-mid">중</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3 leaf"><div class="toggle">ERD 표기법 (Chen / IE / Barker) <span class="tag tag-easy">하</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">2절. 엔터티 (Entity)</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">엔터티의 개념 및 특징 <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3"><div class="toggle">엔터티 분류</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">유무형: 유형/개념/사건 엔터티 <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">발생시점: 기본/중심/행위 엔터티 <span class="tag tag-mid">중</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3 leaf"><div class="toggle">엔터티 명명 규칙 <span class="tag tag-easy">하</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">3절. 속성 (Attribute)</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">속성의 개념 및 특징 <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3"><div class="toggle">속성의 분류</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">특성: 기본/설계/파생 속성 <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">구성방식: PK/FK/일반 속성 <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">분해여부: 단순/복합 속성 <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">값의 수: 단일값/다중값 속성 <span class="tag tag-mid">중</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3 leaf"><div class="toggle">도메인 (Domain) <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">속성 명명 규칙 <span class="tag tag-easy">하</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">4절. 관계 (Relationship)</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">관계의 정의 및 페어링 <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">관계 분류 (존재/행위) <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3"><div class="toggle">관계의 표기법</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">관계명 (Relationship Membership) <span class="tag tag-easy">하</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">관계차수 (Cardinality: 1:1, 1:M, M:N) <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">관계선택사양 (필수/선택) <span class="tag tag-mid">중</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3 leaf"><div class="toggle">관계 체크사항 <span class="tag tag-easy">하</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">5절. 식별자 (Identifier)</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">식별자의 개념 및 특징 (유일성/최소성/불변성/존재성) <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3"><div class="toggle">식별자 분류</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">대표성: 주식별자/보조식별자 <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">스스로 생성여부: 내부/외부 식별자 <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">속성 수: 단일/복합 식별자 <span class="tag tag-easy">하</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">대체여부: 본질/인조 식별자 <span class="tag tag-hard">상</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3 leaf"><div class="toggle">주식별자 도출 기준 <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3"><div class="toggle">식별자 관계 vs 비식별자 관계</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">강한 개체 / 약한 개체 <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">PK 상속 / FK 일반속성 처리 <span class="tag tag-hard">상</span></div></li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+
+      <li class="node level-1">
+        <div class="toggle">2장. 데이터 모델과 SQL</div>
+        <ul>
+          <li class="node level-2"><div class="toggle">1절. 정규화 (Normalization)</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">함수적 종속성 (Functional Dependency) <span class="tag tag-hard">상</span></div></li>
+              <li class="node level-3"><div class="toggle">정규형</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">제1정규형 (원자값) <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">제2정규형 (부분 함수 종속 제거) <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">제3정규형 (이행 함수 종속 제거) <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">BCNF <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">제4·5정규형 (다치/조인 종속) <span class="tag tag-hard">상</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3 leaf"><div class="toggle">정규화와 성능 <span class="tag tag-mid">중</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">2절. 반정규화 (De-normalization)</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">반정규화 절차 및 대상 <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">테이블/컬럼/관계 반정규화 기법 <span class="tag tag-hard">상</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">3절. 대용량 데이터에 따른 성능</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">로우체이닝 / 로우마이그레이션 <span class="tag tag-hard">상</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">파티셔닝 (Range/List/Hash) <span class="tag tag-hard">상</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">4절. 데이터베이스 구조와 성능</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">슈퍼타입/서브타입 변환 (One-To-One, Plus, Single) <span class="tag tag-hard">상</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">인덱스 특성 고려 PK/FK 설계 <span class="tag tag-mid">중</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">5절. 분산 데이터베이스와 성능</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">분산 DB의 투명성 <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">분산 설계 방식 (테이블 위치/분할/복제/요약) <span class="tag tag-hard">상</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">6절. NULL과 본질/인조 식별자</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">NULL의 특성 (연산/비교/집계) <span class="tag tag-hard">상</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">본질식별자 vs 인조식별자 장단점 <span class="tag tag-mid">중</span></div></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+
+    </ul>
+  </div>
+
+  <!-- ============ 2교시 / 과목 2 ============ -->
+  <div class="period period-2">
+    <div class="period-header">2교시 · 과목 2: SQL 기본 및 활용 (40문항)</div>
+    <ul class="tree">
+
+      <li class="node level-1">
+        <div class="toggle">1장. SQL 기본</div>
+        <ul>
+          <li class="node level-2"><div class="toggle">1절. 관계형 DB 개요</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">DB / RDBMS / SQL 정의 <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">TABLE 구성 (행/열/PK/FK) <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">SQL의 종류 (DDL/DML/DCL/TCL) <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">트랜잭션의 ACID 특성 <span class="tag tag-mid">중</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">2절. SELECT 문</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">SELECT 기본 구문 <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">ALIAS / DISTINCT <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">산술 / 합성(||) 연산자 <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">DUAL 테이블 <span class="tag tag-easy">하</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">3절. 함수 (Function)</div>
+            <ul>
+              <li class="node level-3"><div class="toggle">단일행 함수</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">문자형: SUBSTR, INSTR, LPAD, REPLACE, LENGTH <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">숫자형: ROUND, TRUNC, MOD, CEIL, FLOOR <span class="tag tag-easy">하</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">날짜형: SYSDATE, ADD_MONTHS, MONTHS_BETWEEN, EXTRACT <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">변환형: TO_CHAR, TO_NUMBER, TO_DATE (암시적/명시적) <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">NULL 관련: NVL, NVL2, NULLIF, COALESCE <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">CASE 표현식 (Simple/Searched) <span class="tag tag-mid">중</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3 leaf"><div class="toggle">다중행 함수 (집계 함수) <span class="tag tag-mid">중</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">4절. WHERE 절</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">비교 연산자 (=, &lt;, &gt;, &lt;=, &gt;=, &lt;&gt;) <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">SQL 연산자 (BETWEEN, IN, LIKE, IS NULL) <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">논리 연산자 (AND, OR, NOT) 및 우선순위 <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">NULL 비교의 함정 <span class="tag tag-hard">상</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">5절. GROUP BY / HAVING</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">집계 함수 (COUNT, SUM, AVG, MAX, MIN) <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">GROUP BY 절 규칙 <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">HAVING 절 vs WHERE 절 <span class="tag tag-mid">중</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">6절. ORDER BY 절</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">ASC / DESC <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">NULL 정렬 (NULLS FIRST/LAST) <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">SELECT 문 실행 순서 (FROM→WHERE→GROUP→HAVING→SELECT→ORDER BY) <span class="tag tag-hard">상</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">7절. JOIN (기본)</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">EQUI JOIN <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">Non EQUI JOIN <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">3개 이상 테이블 JOIN <span class="tag tag-mid">중</span></div></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+
+      <li class="node level-1">
+        <div class="toggle">2장. SQL 활용</div>
+        <ul>
+          <li class="node level-2"><div class="toggle">1절. 표준 조인 (Standard SQL)</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">INNER JOIN / NATURAL JOIN <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3"><div class="toggle">OUTER JOIN</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">LEFT / RIGHT / FULL OUTER JOIN <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">(+) 표기법과의 차이 <span class="tag tag-hard">상</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3 leaf"><div class="toggle">CROSS JOIN (Cartesian Product) <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">USING 조건절 / ON 조건절 차이 <span class="tag tag-hard">상</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">2절. 집합 연산자</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">UNION / UNION ALL <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">INTERSECT <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">MINUS / EXCEPT <span class="tag tag-mid">중</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">3절. 계층형 질의 / 셀프 조인</div>
+            <ul>
+              <li class="node level-3"><div class="toggle">CONNECT BY (Oracle)</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">START WITH / CONNECT BY PRIOR <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">LEVEL / CONNECT_BY_ROOT / SYS_CONNECT_BY_PATH <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">CONNECT_BY_ISLEAF / NOCYCLE <span class="tag tag-hard">상</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3 leaf"><div class="toggle">재귀 WITH (Recursive CTE) <span class="tag tag-hard">상</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">셀프 조인 (Self Join) <span class="tag tag-mid">중</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">4절. 서브쿼리 (Subquery)</div>
+            <ul>
+              <li class="node level-3"><div class="toggle">동작/반환 형태별</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">단일행 / 다중행 / 다중컬럼 서브쿼리 <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">연관(Correlated) / 비연관 서브쿼리 <span class="tag tag-hard">상</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3"><div class="toggle">위치별</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">SELECT절: 스칼라 서브쿼리 <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">FROM절: 인라인 뷰 <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">WHERE절: 중첩 서브쿼리 <span class="tag tag-mid">중</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3 leaf"><div class="toggle">다중행 연산자 (IN, ANY, ALL, EXISTS) <span class="tag tag-hard">상</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">뷰 (View) — CREATE VIEW, 단순/복합 뷰 <span class="tag tag-mid">중</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">5절. 그룹 함수 (Group Function)</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">ROLLUP <span class="tag tag-hard">상</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">CUBE <span class="tag tag-hard">상</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">GROUPING SETS <span class="tag tag-hard">상</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">GROUPING / GROUPING_ID 함수 <span class="tag tag-hard">상</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">6절. 윈도우 함수 (Window Function)</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">OVER 절 (PARTITION BY / ORDER BY) <span class="tag tag-hard">상</span></div></li>
+              <li class="node level-3"><div class="toggle">순위 함수</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">RANK / DENSE_RANK / ROW_NUMBER <span class="tag tag-hard">상</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3"><div class="toggle">집계 함수 (윈도우용)</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">SUM/AVG/COUNT/MAX/MIN OVER() <span class="tag tag-mid">중</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3"><div class="toggle">행 순서 함수</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">LAG / LEAD <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">FIRST_VALUE / LAST_VALUE <span class="tag tag-hard">상</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3"><div class="toggle">비율 함수</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">CUME_DIST / PERCENT_RANK <span class="tag tag-hard">상</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">NTILE / RATIO_TO_REPORT <span class="tag tag-hard">상</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3 leaf"><div class="toggle">WINDOWING 절 (ROWS / RANGE BETWEEN ...) <span class="tag tag-hard">상</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">7절. Top N 쿼리 / PIVOT / 정규표현식</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">ROWNUM / ROWID (Oracle) <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">TOP / FETCH FIRST n ROWS ONLY <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">PIVOT / UNPIVOT 절 <span class="tag tag-hard">상</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">REGEXP_LIKE / REGEXP_REPLACE / REGEXP_SUBSTR <span class="tag tag-hard">상</span></div></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+
+      <li class="node level-1">
+        <div class="toggle">3장. 관리 구문</div>
+        <ul>
+          <li class="node level-2"><div class="toggle">1절. DML</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">INSERT (단일/다중행) <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">UPDATE <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">DELETE <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">MERGE INTO (UPSERT) <span class="tag tag-hard">상</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">2절. TCL</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">트랜잭션 특성 (ACID) <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">COMMIT / ROLLBACK <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">SAVEPOINT / ROLLBACK TO <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">암시적/명시적 트랜잭션 처리 <span class="tag tag-mid">중</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">3절. DDL</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">CREATE TABLE (데이터 타입) <span class="tag tag-easy">하</span></div></li>
+              <li class="node level-3"><div class="toggle">제약조건 (Constraint)</div>
+                <ul>
+                  <li class="node level-4 leaf"><div class="toggle">PRIMARY KEY / FOREIGN KEY <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">UNIQUE / NOT NULL / CHECK <span class="tag tag-mid">중</span></div></li>
+                  <li class="node level-4 leaf"><div class="toggle">참조 무결성 옵션 (CASCADE/SET NULL/RESTRICT) <span class="tag tag-hard">상</span></div></li>
+                </ul>
+              </li>
+              <li class="node level-3 leaf"><div class="toggle">ALTER TABLE (ADD/MODIFY/DROP/RENAME) <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">DROP / TRUNCATE 차이 <span class="tag tag-hard">상</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">RENAME / COMMENT <span class="tag tag-easy">하</span></div></li>
+            </ul>
+          </li>
+
+          <li class="node level-2"><div class="toggle">4절. DCL</div>
+            <ul>
+              <li class="node level-3 leaf"><div class="toggle">GRANT / REVOKE <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">ROLE (역할 기반 권한 관리) <span class="tag tag-mid">중</span></div></li>
+              <li class="node level-3 leaf"><div class="toggle">사용자(User) 관리 <span class="tag tag-easy">하</span></div></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+
+    </ul>
+  </div>
+</div>
+
+<div class="legend">
+  난이도 표시 —
+  <span class="tag tag-easy">하</span> 기초/암기 ·
+  <span class="tag tag-mid">중</span> 응용/이해 ·
+  <span class="tag tag-hard">상</span> 심화/실전
+</div>
+
+<div class="footer">
+  SQLD 출제 기준에 따른 개념 온톨로지 — 각 노드 클릭 시 펼침/접힘
+</div>
+
+<script>
+  // 모든 노드에 자식이 있는지 표시
+  document.querySelectorAll('li.node').forEach(li => {
+    if (!li.querySelector(':scope > ul')) li.classList.add('leaf');
+  });
+
+  // 토글 클릭
+  document.querySelectorAll('.toggle').forEach(t => {
+    t.addEventListener('click', e => {
+      e.stopPropagation();
+      const li = t.parentElement;
+      if (!li.classList.contains('leaf')) li.classList.toggle('expanded');
+    });
+  });
+
+  function expandAll() {
+    document.querySelectorAll('li.node').forEach(li => {
+      if (!li.classList.contains('leaf')) li.classList.add('expanded');
+    });
+  }
+  function collapseAll() {
+    document.querySelectorAll('li.node').forEach(li => li.classList.remove('expanded'));
+  }
+  function expandLevel(maxLevel) {
+    collapseAll();
+    for (let lvl = 1; lvl <= maxLevel; lvl++) {
+      document.querySelectorAll('li.level-' + lvl).forEach(li => {
+        if (!li.classList.contains('leaf')) li.classList.add('expanded');
+      });
+    }
+  }
+
+  // 초기: 2단계까지 펼침
+  expandLevel(2);
+</script>
+
+</body>
+</html>

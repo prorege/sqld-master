@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>SQLD 2장 6절 — NULL과 식별자 (인터랙티브)</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+  :root { --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #dbeafe; --accent: #ef4444; --accent-light: #fee2e2; --warning: #f59e0b; --warning-light: #fef3c7; --success: #10b981; --success-light: #d1fae5; --purple: #8b5cf6; --purple-light: #ede9fe; --text: #0f172a; --text-light: #64748b; --text-mute: #94a3b8; --bg: #ffffff; --bg-alt: #f8fafc; --bg-dim: #f1f5f9; --border: #e2e8f0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--text); background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 100%); overflow: hidden; line-height: 1.6; }
+  #app { height: 100vh; display: grid; grid-template-rows: 64px 1fr 76px; }
+  .top-bar { background: var(--bg); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 32px; gap: 24px; }
+  .brand { font-weight: 800; font-size: 17px; color: var(--primary-dark); display: flex; align-items: center; gap: 10px; }
+  .brand-badge { background: var(--primary); color: white; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; }
+  .progress { flex: 1; display: flex; align-items: center; gap: 6px; justify-content: center; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all 0.3s; cursor: pointer; }
+  .dot.done { background: var(--primary-light); } .dot.active { background: var(--primary); width: 24px; border-radius: 4px; }
+  .slide-num { color: var(--text-light); font-size: 13px; font-weight: 600; min-width: 60px; text-align: right; }
+  main { position: relative; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 32px 64px; overflow-y: auto; opacity: 0; transform: translateX(40px); pointer-events: none; transition: opacity 0.4s, transform 0.4s; }
+  .slide.active { opacity: 1; transform: translateX(0); pointer-events: auto; }
+  .slide-inner { max-width: 1200px; margin: 0 auto; }
+  .nav-bar { background: var(--bg); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+  .nav-btn { border: none; background: var(--bg-alt); color: var(--text); padding: 12px 22px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s; font-family: inherit; }
+  .nav-btn:hover:not(:disabled) { background: var(--primary-light); color: var(--primary-dark); }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .nav-btn.primary { background: var(--primary); color: white; } .nav-btn.primary:hover:not(:disabled) { background: var(--primary-dark); }
+  .nav-hint { color: var(--text-mute); font-size: 12px; }
+  kbd { background: var(--bg-dim); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font-size: 11px; font-family: inherit; }
+  .slide-title { font-size: 32px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.5px; }
+  .slide-subtitle { font-size: 16px; color: var(--text-light); margin-bottom: 32px; font-weight: 500; }
+  .slide-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--primary-light); color: var(--primary-dark); padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; margin-bottom: 16px; }
+  .chip-red { background: var(--accent-light); color: var(--accent); }
+  .chip-amber { background: var(--warning-light); color: #b45309; }
+  .chip-green { background: var(--success-light); color: #047857; }
+  .chip-purple { background: var(--purple-light); color: #6d28d9; }
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: all 0.25s; }
+  .card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 12px 24px -8px rgba(37, 99, 235, 0.15); }
+  .cover { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; gap: 24px; }
+  .cover-badge { display: inline-flex; background: white; border: 2px solid var(--primary); color: var(--primary); padding: 10px 24px; border-radius: 40px; font-weight: 700; font-size: 15px; letter-spacing: 2px; }
+  .cover h1 { font-size: 60px; font-weight: 900; letter-spacing: -2px; background: linear-gradient(135deg, var(--primary-dark) 0%, var(--purple) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1.1; }
+  .cover-desc { font-size: 19px; color: var(--text-light); max-width: 600px; line-height: 1.7; }
+  .cover-cta { margin-top: 24px; background: var(--primary); color: white; border: none; padding: 16px 36px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .cover-stats { display: flex; gap: 48px; margin-top: 16px; }
+  .cover-stat-num { font-size: 32px; font-weight: 800; color: var(--primary); }
+  .cover-stat-label { font-size: 13px; color: var(--text-light); font-weight: 600; }
+  .goals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 24px; }
+  .goal-num { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: var(--primary); color: white; border-radius: 10px; font-weight: 800; margin-bottom: 14px; font-size: 16px; }
+  .goal-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .goal-desc { font-size: 14px; color: var(--text-light); line-height: 1.6; }
+  .goal-tag { display: inline-block; margin-top: 12px; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .def-box { background: white; border: 1px solid var(--border); border-left: 4px solid var(--primary); padding: 24px; border-radius: 12px; margin-bottom: 24px; }
+  .def-label { font-size: 12px; font-weight: 700; color: var(--primary); letter-spacing: 2px; margin-bottom: 8px; }
+  .def-text { font-size: 19px; font-weight: 600; line-height: 1.7; }
+  .def-text mark { background: linear-gradient(180deg, transparent 60%, #fef08a 60%); padding: 0 2px; }
+
+  /* NULL 비교 */
+  .null-vs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  .null-card { background: white; border: 2px solid var(--border); border-radius: 14px; padding: 18px; text-align: center; }
+  .null-card.target { border-color: var(--primary); background: var(--primary-light); }
+  .null-card.target .null-name { color: var(--primary-dark); }
+  .null-icon { font-size: 32px; margin-bottom: 6px; }
+  .null-name { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+  .null-desc { font-size: 12px; color: var(--text-light); }
+
+  /* 연산/비교/집계 결과 표 */
+  .null-tests { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .null-test-box { background: white; border: 2px solid var(--border); border-radius: 14px; padding: 18px; }
+  .null-test-title { font-size: 15px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .null-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border); align-items: center; }
+  .null-row:last-child { border-bottom: none; }
+  .null-expr { font-family: monospace; font-size: 13px; }
+  .null-result { font-weight: 800; padding: 3px 10px; border-radius: 6px; font-size: 12px; }
+  .null-result.null-val { background: var(--accent-light); color: #991b1b; }
+  .null-result.normal { background: var(--success-light); color: #047857; }
+  .null-result.unknown { background: var(--warning-light); color: #b45309; }
+
+  /* 본질 vs 인조 */
+  .essence { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .ess-card { background: white; border: 2px solid var(--border); border-radius: 16px; padding: 24px; }
+  .ess-card.natural { border-color: var(--success); }
+  .ess-card.artificial { border-color: var(--purple); }
+  .ess-head { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+  .ess-card.natural .ess-head { color: #047857; }
+  .ess-card.artificial .ess-head { color: #6d28d9; }
+  .ess-sub { font-size: 13px; color: var(--text-light); margin-bottom: 14px; }
+  .ess-ex { background: var(--bg-alt); padding: 12px 16px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; font-family: monospace; }
+  .ess-pros, .ess-cons { display: grid; gap: 8px; margin-top: 10px; }
+  .ess-item { padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+  .ess-good { background: var(--success-light); color: #047857; }
+  .ess-good::before { content: '✓ '; font-weight: 800; }
+  .ess-bad { background: var(--accent-light); color: #991b1b; }
+  .ess-bad::before { content: '✗ '; font-weight: 800; }
+
+  .insight-strip { background: var(--bg-alt); border-radius: 12px; padding: 18px 24px; display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+  .insight-strip-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; }
+  .insight-strip-text { font-size: 15px; font-weight: 600; }
+  .insight-strip-text strong { color: var(--primary); }
+  .quiz-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .quiz-progress-bar { flex: 1; height: 8px; background: var(--bg-dim); border-radius: 4px; overflow: hidden; }
+  .quiz-progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--purple)); border-radius: 4px; transition: width 0.4s; width: 0%; }
+  .quiz-counter { font-size: 13px; color: var(--text-light); font-weight: 700; }
+  .quiz-card { background: white; border: 2px solid var(--border); border-radius: 18px; padding: 32px; margin-bottom: 16px; }
+  .quiz-q-type { display: inline-block; background: var(--primary-light); color: var(--primary-dark); padding: 4px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; margin-bottom: 12px; }
+  .quiz-question { font-size: 20px; font-weight: 700; margin-bottom: 24px; line-height: 1.5; }
+  .quiz-options { display: grid; gap: 10px; }
+  .quiz-opt { background: var(--bg-alt); border: 2px solid var(--border); padding: 14px 18px; border-radius: 12px; cursor: pointer; transition: all 0.2s; font-size: 15px; font-weight: 500; font-family: inherit; text-align: left; display: flex; align-items: center; gap: 12px; }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-light); }
+  .opt-letter { width: 28px; height: 28px; background: white; border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+  .quiz-opt.correct { background: var(--success-light); border-color: var(--success); color: #047857; } .quiz-opt.correct .opt-letter { background: var(--success); color: white; border-color: var(--success); }
+  .quiz-opt.wrong { background: var(--accent-light); border-color: var(--accent); color: #991b1b; } .quiz-opt.wrong .opt-letter { background: var(--accent); color: white; border-color: var(--accent); }
+  .quiz-opt:disabled { cursor: default; }
+  .quiz-feedback { margin-top: 16px; padding: 14px 18px; border-radius: 10px; background: var(--bg-alt); font-size: 14px; line-height: 1.6; display: none; }
+  .quiz-feedback.show { display: block; } .quiz-feedback.correct { background: var(--success-light); } .quiz-feedback.wrong { background: var(--accent-light); }
+  .quiz-result { text-align: center; padding: 40px; }
+  .quiz-result-score { font-size: 80px; font-weight: 900; background: linear-gradient(135deg, var(--primary), var(--purple)); -webkit-background-clip: text; background-clip: text; color: transparent; margin: 16px 0; }
+  .quiz-result-label { font-size: 17px; color: var(--text-light); margin-bottom: 24px; }
+  .quiz-result-btn { background: var(--primary); color: white; border: none; padding: 12px 28px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 15px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px; }
+  .sum-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .sum-card-num { display: inline-block; background: var(--primary); color: white; width: 26px; height: 26px; text-align: center; line-height: 26px; border-radius: 8px; font-weight: 800; font-size: 13px; margin-bottom: 8px; }
+  .sum-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+  .sum-text { font-size: 13px; color: var(--text-light); line-height: 1.5; }
+  .next-up { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 28px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .next-up-label { font-size: 12px; opacity: 0.85; letter-spacing: 2px; margin-bottom: 4px; }
+  .next-up-title { font-size: 22px; font-weight: 800; }
+  .next-up-cta { background: white; color: #047857; border: none; padding: 12px 24px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top-bar">
+    <div class="brand"><span class="brand-badge">SQLD</span><span>2장 6절 · NULL과 본질/인조 식별자</span></div>
+    <div class="progress" id="progress"></div>
+    <div class="slide-num" id="slideNum">1 / 7</div>
+  </header>
+  <main id="slides">
+    <section class="slide active" data-slide="1">
+      <div class="slide-inner cover">
+        <div class="cover-badge">SQLD · 과목 1 · 2장 6절</div>
+        <h1>NULL과<br>식별자</h1>
+        <p class="cover-desc">"NULL이 뭐길래 이렇게 까다로울까?"<br>NULL의 특성과 식별자 설계 마지막 정리.</p>
+        <div class="cover-stats">
+          <div><div class="cover-stat-num">2</div><div class="cover-stat-label">핵심 주제</div></div>
+          <div><div class="cover-stat-num">5</div><div class="cover-stat-label">미니 퀴즈</div></div>
+          <div><div class="cover-stat-num">~10</div><div class="cover-stat-label">학습 시간(분)</div></div>
+        </div>
+        <button class="cover-cta" onclick="goTo(2)">학습 시작하기 →</button>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="2">
+      <div class="slide-inner">
+        <div class="slide-chip">📚 학습 목표</div>
+        <h2 class="slide-title">이번 절에서 배울 2가지</h2>
+        <p class="slide-subtitle">2장의 마지막 절. 1장에서 배운 식별자와 NULL을 한 번 더 정리합니다.</p>
+        <div class="goals-grid">
+          <div class="card"><div class="goal-num">1</div><div class="goal-title">NULL의 특성 ★</div><div class="goal-desc">연산 · 비교 · 집계에서 NULL이 어떻게 동작하나?</div><span class="goal-tag chip-red">난이도 상</span></div>
+          <div class="card"><div class="goal-num">2</div><div class="goal-title">본질 vs 인조 식별자</div><div class="goal-desc">언제 어떤 식별자를 선택할까?</div><span class="goal-tag chip-amber">난이도 중</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="3">
+      <div class="slide-inner">
+        <div class="slide-chip">① NULL이란?</div>
+        <h2 class="slide-title">"값이 없음" vs "0" vs "빈 문자열"</h2>
+        <p class="slide-subtitle">셋은 완전히 다릅니다. 헷갈리면 안 돼요!</p>
+        <div class="def-box">
+          <div class="def-label">📖 정 의</div>
+          <div class="def-text">NULL은 <mark>아직 정의되지 않은 미지의 값(Unknown)</mark>으로,<br>"값이 없음"이라는 상태를 표현. 0이나 빈 문자열과 <strong>완전히 다름</strong>.</div>
+        </div>
+        <div class="null-vs">
+          <div class="null-card target">
+            <div class="null-icon">❓</div>
+            <div class="null-name">NULL</div>
+            <div class="null-desc">값이 없음 · 미지</div>
+          </div>
+          <div class="null-card">
+            <div class="null-icon">0️⃣</div>
+            <div class="null-name">0 (숫자)</div>
+            <div class="null-desc">실제 값 "영"</div>
+          </div>
+          <div class="null-card">
+            <div class="null-icon">⬜</div>
+            <div class="null-name">'' (빈 문자열)</div>
+            <div class="null-desc">길이 0인 문자열</div>
+          </div>
+        </div>
+        <div class="insight-strip">
+          <div class="insight-strip-icon">⚠</div>
+          <div class="insight-strip-text"><strong>주의</strong> · Oracle에서는 <strong>빈 문자열 ''이 NULL로 처리</strong>되지만, 다른 DBMS는 다를 수 있음. SQL Server, PostgreSQL은 빈 문자열을 별개로 취급.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="4">
+      <div class="slide-inner">
+        <div class="slide-chip chip-red">② NULL의 동작 · ★ 매년 출제</div>
+        <h2 class="slide-title">연산 · 비교 · 집계에서의 NULL</h2>
+        <p class="slide-subtitle">NULL은 일반 값과 다르게 동작합니다.</p>
+        <div class="null-tests">
+          <div class="null-test-box">
+            <div class="null-test-title">🧮 연산</div>
+            <div class="null-row"><span class="null-expr">NULL + 10</span><span class="null-result null-val">NULL</span></div>
+            <div class="null-row"><span class="null-expr">NULL * 5</span><span class="null-result null-val">NULL</span></div>
+            <div class="null-row"><span class="null-expr">NULL || '문자'</span><span class="null-result null-val">NULL</span></div>
+            <div class="null-row"><span class="null-expr">NVL(NULL, 0)</span><span class="null-result normal">0</span></div>
+            <p style="margin-top:8px; font-size:12px; color:var(--text-light);">NULL과 연산하면 결과는 <strong>항상 NULL</strong> (NVL로 처리 필요)</p>
+          </div>
+          <div class="null-test-box">
+            <div class="null-test-title">⚖ 비교</div>
+            <div class="null-row"><span class="null-expr">NULL = NULL</span><span class="null-result unknown">UNKNOWN</span></div>
+            <div class="null-row"><span class="null-expr">NULL = 0</span><span class="null-result unknown">UNKNOWN</span></div>
+            <div class="null-row"><span class="null-expr">NULL IS NULL</span><span class="null-result normal">TRUE</span></div>
+            <div class="null-row"><span class="null-expr">NULL IS NOT NULL</span><span class="null-result normal">FALSE</span></div>
+            <p style="margin-top:8px; font-size:12px; color:var(--text-light);">NULL 비교는 <strong>IS NULL</strong>로! = 연산자는 항상 UNKNOWN</p>
+          </div>
+          <div class="null-test-box" style="grid-column: 1 / 3;">
+            <div class="null-test-title">📊 집계 함수</div>
+            <div class="null-row"><span class="null-expr">COUNT(*)</span><span class="null-result normal">NULL 포함하여 카운트</span></div>
+            <div class="null-row"><span class="null-expr">COUNT(컬럼)</span><span class="null-result null-val">NULL 제외하고 카운트</span></div>
+            <div class="null-row"><span class="null-expr">SUM(컬럼)</span><span class="null-result null-val">NULL 제외하고 합산</span></div>
+            <div class="null-row"><span class="null-expr">AVG(컬럼)</span><span class="null-result null-val">NULL 제외하고 평균 (분모도 다름!)</span></div>
+            <div class="null-row"><span class="null-expr">MAX/MIN(컬럼)</span><span class="null-result null-val">NULL 제외</span></div>
+          </div>
+        </div>
+        <div class="insight-strip">
+          <div class="insight-strip-icon">⭐</div>
+          <div class="insight-strip-text"><strong>핵심</strong> · <strong>COUNT(*)만</strong> NULL을 포함. 나머지 집계함수는 NULL을 모두 제외!</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="5">
+      <div class="slide-inner">
+        <div class="slide-chip chip-amber">③ 본질 vs 인조 식별자</div>
+        <h2 class="slide-title">자연 발생 vs 인위적 부여</h2>
+        <p class="slide-subtitle">1장 5절에서 배운 내용을 장단점 중심으로 다시 정리.</p>
+        <div class="essence">
+          <div class="ess-card natural">
+            <div class="ess-head">🌳 본질 식별자</div>
+            <div class="ess-sub">NATURAL · 업무에서 자연 발생</div>
+            <div class="ess-ex">예: 주민번호 · 사번 · 차량번호 · ISBN</div>
+            <div class="ess-pros">
+              <div class="ess-item ess-good">업무 의미를 반영하여 직관적</div>
+              <div class="ess-item ess-good">데이터 무결성이 자연스럽게 보장</div>
+              <div class="ess-item ess-good">중복 검증이 명확</div>
+            </div>
+            <div class="ess-cons" style="margin-top:10px;">
+              <div class="ess-item ess-bad">길이가 길거나 복합키가 되기 쉬움</div>
+              <div class="ess-item ess-bad">값 변경이 어려움 (변경되면 곤란)</div>
+            </div>
+          </div>
+          <div class="ess-card artificial">
+            <div class="ess-head">🤖 인조 식별자</div>
+            <div class="ess-sub">ARTIFICIAL · 인위적으로 부여</div>
+            <div class="ess-ex">예: 시퀀스(SEQ) · UUID · 자동증가 ID</div>
+            <div class="ess-pros">
+              <div class="ess-item ess-good">짧고 단순 — 인덱스 효율 ↑</div>
+              <div class="ess-item ess-good">PK 변경 영향 X</div>
+              <div class="ess-item ess-good">FK로 사용하기 편리</div>
+            </div>
+            <div class="ess-cons" style="margin-top:10px;">
+              <div class="ess-item ess-bad">업무 의미 없음 (단순 일련번호)</div>
+              <div class="ess-item ess-bad">중복 데이터 검증 별도 필요 (UK 추가)</div>
+            </div>
+          </div>
+        </div>
+        <div class="insight-strip">
+          <div class="insight-strip-icon">💡</div>
+          <div class="insight-strip-text"><strong>실무 권장</strong> · <strong>인조 식별자를 PK로, 본질 식별자를 UNIQUE 키로</strong> 함께 사용 → 양쪽 장점 모두!</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="6">
+      <div class="slide-inner" id="quizArea">
+        <div class="slide-chip chip-purple">🎯 미니 퀴즈</div>
+        <h2 class="slide-title">배운 내용 확인하기</h2>
+        <div class="quiz-progress"><div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quizFill"></div></div><div class="quiz-counter" id="quizCounter">0 / 5</div></div>
+        <div id="quizContainer"></div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="7">
+      <div class="slide-inner">
+        <div class="slide-chip chip-green">🎉 과목 1 완료!</div>
+        <h2 class="slide-title">한 줄 요약</h2>
+        <p class="slide-subtitle">2장의 마지막 절이자 과목 1(데이터 모델링)의 마지막!</p>
+        <div class="summary-grid">
+          <div class="sum-card"><div class="sum-card-num">1</div><div class="sum-title">NULL의 본질</div><div class="sum-text">미지의 값 (Unknown). 0이나 빈 문자열과 다름</div></div>
+          <div class="sum-card"><div class="sum-card-num">2</div><div class="sum-title">연산</div><div class="sum-text">NULL + 무엇이든 = NULL (NVL로 처리)</div></div>
+          <div class="sum-card"><div class="sum-card-num">3</div><div class="sum-title">비교</div><div class="sum-text">= 으로 비교 X · IS NULL 사용!</div></div>
+          <div class="sum-card"><div class="sum-card-num">4</div><div class="sum-title">집계</div><div class="sum-text">COUNT(*)만 NULL 포함. 나머지는 모두 제외</div></div>
+          <div class="sum-card"><div class="sum-card-num">5</div><div class="sum-title">본질 식별자</div><div class="sum-text">업무 자연 발생 · 의미↑ 길이↑ 변경↓</div></div>
+          <div class="sum-card"><div class="sum-card-num">6</div><div class="sum-title">인조 식별자</div><div class="sum-text">인위적 부여 · 단순↑ 의미↓ 효율↑</div></div>
+        </div>
+        <div class="next-up">
+          <div><div class="next-up-label">🎉 과목 1 (데이터 모델링) 완료!</div><div class="next-up-title">전체 학습 인덱스로 돌아가기</div></div>
+          <button class="next-up-cta">인덱스 보기 →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="nav-bar">
+    <button class="nav-btn" id="prevBtn" onclick="prev()">← 이전</button>
+    <span class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 키로 이동</span>
+    <button class="nav-btn primary" id="nextBtn" onclick="next()">다음 →</button>
+  </footer>
+</div>
+<script>
+  const TOTAL = 7; let current = 1;
+  const slides = document.querySelectorAll('.slide');
+  const progressEl = document.getElementById('progress');
+  const slideNumEl = document.getElementById('slideNum');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  for (let i = 1; i <= TOTAL; i++) { const dot = document.createElement('div'); dot.className = 'dot'; dot.dataset.target = i; dot.addEventListener('click', () => goTo(i)); progressEl.appendChild(dot); }
+  function updateUI() {
+    slides.forEach(s => s.classList.toggle('active', parseInt(s.dataset.slide) === current));
+    progressEl.querySelectorAll('.dot').forEach((d, i) => { d.classList.remove('active', 'done'); if (i + 1 === current) d.classList.add('active'); else if (i + 1 < current) d.classList.add('done'); });
+    slideNumEl.textContent = `${current} / ${TOTAL}`;
+    prevBtn.disabled = current === 1; nextBtn.disabled = current === TOTAL;
+    nextBtn.textContent = current === TOTAL ? '완료 ✓' : '다음 →';
+    if (current === 6) initQuiz();
+  }
+  function goTo(n) { current = Math.max(1, Math.min(TOTAL, n)); updateUI(); }
+  function next() { goTo(current + 1); } function prev() { goTo(current - 1); }
+  document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); });
+
+  const QUIZ = [
+    { type: 'OX', q: 'NULL은 0이나 빈 문자열과 같은 의미이다.',
+      opts: ['O — 맞다', 'X — 틀리다'], answer: 1,
+      explain: '틀립니다. NULL은 "값이 없음/미지"를 의미하고, 0은 실제 숫자, 빈 문자열은 길이가 0인 문자열로 모두 다릅니다.' },
+    { type: '객관식', q: '"NULL + 10"의 결과는?',
+      opts: ['10', '0', 'NULL', '오류'],
+      answer: 2, explain: 'NULL과의 모든 연산 결과는 NULL입니다. 처리하려면 NVL(컬럼, 0) 같은 함수를 사용해야 해요.' },
+    { type: '객관식', q: 'NULL 값을 비교할 때 사용해야 하는 연산자는?',
+      opts: ['=', '==', 'IS NULL', '<>'],
+      answer: 2, explain: 'NULL = NULL은 UNKNOWN을 반환합니다. NULL 비교는 반드시 IS NULL 또는 IS NOT NULL을 사용해야 해요.' },
+    { type: '객관식', q: '집계 함수 중 NULL을 <strong>포함하여</strong> 카운트하는 것은?',
+      opts: ['COUNT(*)', 'COUNT(컬럼)', 'SUM(컬럼)', 'AVG(컬럼)'],
+      answer: 0, explain: 'COUNT(*)만 NULL을 포함합니다. COUNT(컬럼)·SUM·AVG는 NULL을 제외합니다. 매년 출제되는 단골!' },
+    { type: '객관식', q: '인조 식별자의 장점이 <strong>아닌</strong> 것은?',
+      opts: ['짧고 단순', '인덱스 효율 향상', 'PK 변경 영향 적음', '업무 의미 반영'],
+      answer: 3, explain: '업무 의미 반영은 본질 식별자의 장점입니다. 인조 식별자는 일련번호라 업무 의미는 없어요.' }
+  ];
+  let quizState = { idx: 0, score: 0, answered: false };
+  function initQuiz() { quizState = { idx: 0, score: 0, answered: false }; renderQuiz(); }
+  function renderQuiz() { if (quizState.idx >= QUIZ.length) return renderResult();
+    const q = QUIZ[quizState.idx];
+    document.getElementById('quizFill').style.width = (quizState.idx / QUIZ.length * 100) + '%';
+    document.getElementById('quizCounter').textContent = `${quizState.idx} / ${QUIZ.length}`;
+    document.getElementById('quizContainer').innerHTML = `<div class="quiz-card"><span class="quiz-q-type">${q.type} · Q${quizState.idx + 1}</span><div class="quiz-question">${q.q}</div><div class="quiz-options">${q.opts.map((opt, i) => `<button class="quiz-opt" onclick="answerQuiz(${i})"><span class="opt-letter">${String.fromCharCode(65 + i)}</span><span>${opt}</span></button>`).join('')}</div><div class="quiz-feedback" id="quizFeedback"></div></div>`;
+  }
+  function answerQuiz(i) { if (quizState.answered) return; quizState.answered = true;
+    const q = QUIZ[quizState.idx]; const correct = i === q.answer; if (correct) quizState.score++;
+    document.querySelectorAll('.quiz-opt').forEach((btn, idx) => { btn.disabled = true; if (idx === q.answer) btn.classList.add('correct'); else if (idx === i) btn.classList.add('wrong'); });
+    const fb = document.getElementById('quizFeedback'); fb.className = 'quiz-feedback show ' + (correct ? 'correct' : 'wrong');
+    fb.innerHTML = `<strong>${correct ? '✓ 정답!' : '✗ 오답'}</strong> · ${q.explain}<div style="margin-top:10px;"><button class="nav-btn primary" onclick="nextQuiz()" style="padding:8px 18px; font-size:13px;">${quizState.idx + 1 === QUIZ.length ? '결과 보기' : '다음 문제 →'}</button></div>`;
+    document.getElementById('quizFill').style.width = ((quizState.idx + 1) / QUIZ.length * 100) + '%';
+    document.getElementById('quizCounter').textContent = `${quizState.idx + 1} / ${QUIZ.length}`;
+  }
+  function nextQuiz() { quizState.idx++; quizState.answered = false; renderQuiz(); }
+  function renderResult() { const pct = Math.round(quizState.score / QUIZ.length * 100);
+    let msg = '훌륭해요! 과목 1을 완벽히 마쳤어요.'; if (pct < 60) msg = '조금 더 복습이 필요해요.'; else if (pct < 80) msg = '잘 했어요!';
+    document.getElementById('quizContainer').innerHTML = `<div class="quiz-card quiz-result"><div style="font-size:48px;">🎯</div><div class="quiz-result-score">${quizState.score} / ${QUIZ.length}</div><div class="quiz-result-label">${msg}</div><button class="quiz-result-btn" onclick="initQuiz()">↻ 다시 풀기</button> <button class="quiz-result-btn" style="background:var(--success); margin-left:8px;" onclick="goTo(7)">요약 보기 →</button></div>`;
+  }
+  updateUI();
+</script>
+</body>
+</html>
